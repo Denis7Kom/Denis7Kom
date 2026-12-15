@@ -35,17 +35,17 @@ Computer Science student at the University of Salerno · Naples · Italian, Engl
 **Cleared for** · used in projects, Java with JSP and Servlets
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=java,css,html,js,firebase,mysql,git&amp;theme=dark&amp;perline=8">
-  <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=java,css,html,js,firebase,mysql,git&amp;theme=light&amp;perline=8">
-  <img src="https://skillicons.dev/icons?i=java,css,html,js,firebase,mysql,git&amp;theme=light&amp;perline=8" width="336" alt="Java, CSS, HTML, JavaScript, Firebase, MySQL, Git">
+  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=java%2Ccss%2Chtml%2Cjs%2Cfirebase%2Cmysql%2Cgit&amp;theme=dark&amp;perline=8">
+  <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=java%2Ccss%2Chtml%2Cjs%2Cfirebase%2Cmysql%2Cgit&amp;theme=light&amp;perline=8">
+  <img src="https://skillicons.dev/icons?i=java%2Ccss%2Chtml%2Cjs%2Cfirebase%2Cmysql%2Cgit&amp;theme=light&amp;perline=8" width="336" alt="Java, CSS, HTML, JavaScript, Firebase, MySQL, Git">
 </picture>
 
 **In training** · exploring now, plus web security: OWASP Top 10, SQL injection
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=react,spring,materialui,flutter,redux,gatsby,nodejs,aws&amp;theme=dark&amp;perline=8">
-  <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=react,spring,materialui,flutter,redux,gatsby,nodejs,aws&amp;theme=light&amp;perline=8">
-  <img src="https://skillicons.dev/icons?i=react,spring,materialui,flutter,redux,gatsby,nodejs,aws&amp;theme=light&amp;perline=8" width="384" alt="React, Spring, Material UI, Flutter, Redux, Gatsby, Node.js, AWS">
+  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=react%2Cspring%2Cmaterialui%2Cflutter%2Credux%2Cgatsby%2Cnodejs%2Caws&amp;theme=dark&amp;perline=8">
+  <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=react%2Cspring%2Cmaterialui%2Cflutter%2Credux%2Cgatsby%2Cnodejs%2Caws&amp;theme=light&amp;perline=8">
+  <img src="https://skillicons.dev/icons?i=react%2Cspring%2Cmaterialui%2Cflutter%2Credux%2Cgatsby%2Cnodejs%2Caws&amp;theme=light&amp;perline=8" width="384" alt="React, Spring, Material UI, Flutter, Redux, Gatsby, Node.js, AWS">
 </picture>
 
 ## Pre-flight checklist
@@ -109,9 +109,9 @@ More on [denis-aviation](https://denis7kom.github.io/denis-aviation/#atc).
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=onedark&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;no-bg=true&amp;title=Commits,PullRequest,Issues,Repositories">
-  <source media="(prefers-color-scheme: light)" srcset="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=flat&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;no-bg=true&amp;title=Commits,PullRequest,Issues,Repositories">
-  <img src="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=flat&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;no-bg=true&amp;title=Commits,PullRequest,Issues,Repositories" width="580" alt="GitHub trophies for commits, pull requests, issues and repositories">
+  <source media="(prefers-color-scheme: dark)" srcset="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=onedark&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;no-bg=true&amp;title=Commits%2CPullRequest%2CIssues%2CRepositories">
+  <source media="(prefers-color-scheme: light)" srcset="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=flat&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;no-bg=true&amp;title=Commits%2CPullRequest%2CIssues%2CRepositories">
+  <img src="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=flat&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;no-bg=true&amp;title=Commits%2CPullRequest%2CIssues%2CRepositories" width="580" alt="GitHub trophies for commits, pull requests, issues and repositories">
 </picture>
 
 <picture>
