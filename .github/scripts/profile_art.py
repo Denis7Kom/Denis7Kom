@@ -11,7 +11,9 @@ as well as colour, and text colours are checked against WCAG contrast.
 
 Usage: python3 profile_art.py OUT_DIR
 """
+import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -87,6 +89,8 @@ def text_pairs(t):
         p.append((t[k], t["s_strip"], 4.5))
     for k in ("f_head", "f_text", "f_foot", "f_pilot", "f_atc"):
         p.append((t[k], t["f_panel"], 4.5))
+    for c in CAT_COL.values():
+        p.append((c, t["f_panel"], 4.5))
     for band, *_ in RATINGS:  # chip borders and markers: non-text, need 3:1
         p.append((band, t["s_strip"], 3.0))
     for k in ("w_title", "w_text", "w_icon"):
@@ -398,6 +402,84 @@ def ratings(t, theme):
 </svg>
 """
 
+
+# ------------------------------------------------------------- live data
+DATA = Path(__file__).resolve().parents[1] / "assets" / "flight" / "data"
+
+def load(name):
+    f = DATA / f"{name}.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+
+CAT_COL = {"VFR": "#5BD17A", "MVFR": "#7DB4FF", "IFR": "#FF7A7A", "LIFR": "#F08CFF"}
+
+def decode_metar(raw):
+    """Plain decoding of the groups shown on the panel. Unknown groups are ignored."""
+    tok = raw.split()
+    out = {"wind": "-", "vis": "-", "temp": "-", "qnh": "-", "ceiling": None, "time": "-"}
+    vis_m = None
+    for x in tok:
+        if re.fullmatch(r"\d{6}Z", x):
+            out["time"] = f"{x[:2]} · {x[2:4]}:{x[4:6]}Z"
+        elif m := re.fullmatch(r"(\d{3}|VRB)(\d{2,3})(G(\d{2,3}))?(KT|MPS)", x):
+            d = "VRB" if m[1] == "VRB" else f"{m[1]}°"
+            out["wind"] = f"{d} {int(m[2])}{' G' + str(int(m[4])) if m[4] else ''} {m[5]}"
+        elif x == "CAVOK":
+            vis_m = 10000; out["vis"] = "CAVOK"
+        elif re.fullmatch(r"\d{4}", x) and vis_m is None:
+            vis_m = int(x); out["vis"] = "10 KM+" if vis_m >= 9999 else f"{vis_m} M"
+        elif m := re.fullmatch(r"(M?\d{2})/(M?\d{2})?", x):
+            c = lambda v: v.replace("M", "-") if v else "-"
+            out["temp"] = f"{c(m[1])}° / {c(m[2])}°"
+        elif m := re.fullmatch(r"Q(\d{4})", x):
+            out["qnh"] = f"{int(m[1])} HPA"
+        elif m := re.fullmatch(r"(BKN|OVC|VV)(\d{3}).*", x):
+            ft = int(m[2]) * 100
+            out["ceiling"] = ft if out["ceiling"] is None else min(out["ceiling"], ft)
+    ceil = out["ceiling"] if out["ceiling"] is not None else 99999
+    vis = vis_m if vis_m is not None else 99999
+    out["cat"] = ("LIFR" if ceil < 500 or vis < 1600 else "IFR" if ceil < 1000 or vis < 4800
+                  else "MVFR" if ceil <= 3000 or vis <= 8000 else "VFR")
+    return out
+
+def metar(t, theme):
+    data = load("metar")
+    raw = data["raw"] if data else "LIRN awaiting first observation"
+    d = decode_metar(raw) if data else {"wind": "-", "vis": "-", "temp": "-", "qnh": "-", "time": "-", "cat": None}
+    lines = wrap(raw, 84)
+    H = 184 + 20 * len(lines)
+    bezel = theme == "light"
+    panel = (f'<rect width="900" height="{H}" rx="16" fill="{t["f_frame"]}"/>'
+             f'<rect x="12" y="12" width="876" height="{H-24}" rx="10" fill="{t["f_panel"]}"/>') if bezel else \
+            f'<rect width="900" height="{H}" rx="16" fill="{t["f_panel"]}"/>'
+    raw_t = "".join(f'<text x="40" y="{82 + 20*i}" class="m" font-size="14" fill="{t["f_text"]}">{esc(l)}</text>' for i, l in enumerate(lines))
+    y = 82 + 20 * len(lines) + 16
+    cells, x = [], 40
+    for lbl, val in (("WIND", d["wind"]), ("VISIBILITY", d["vis"]), ("TEMP / DEW", d["temp"]), ("QNH", d["qnh"]), ("OBSERVED", d["time"])):
+        cells.append(f'<text x="{x}" y="{y}" class="m" font-size="10" letter-spacing="2" fill="{t["f_head"]}">{lbl}</text>'
+                     f'<text x="{x}" y="{y+20}" class="m" font-size="14" fill="{t["f_atc"]}">{esc(val)}</text>')
+        x += 152
+    cat = d["cat"]
+    badge = ""
+    if cat:
+        col = CAT_COL[cat]
+        badge = (f'<rect x="{900-40-86}" y="30" width="86" height="26" rx="4" fill="none" stroke="{col}" stroke-width="1.6"/>'
+                 f'<text x="{900-40-43}" y="48" text-anchor="middle" class="m" font-size="13" font-weight="700" fill="{col}">{cat}</text>')
+    desc = (f"Latest METAR for Naples Capodichino (LIRN): {raw}. Wind {d['wind']}, visibility {d['vis']}, "
+            f"temperature and dew point {d['temp']}, QNH {d['qnh']}, flight category {cat or 'unknown'}. Updated every 6 hours.")
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="900" height="{H}" viewBox="0 0 900 {H}" role="img" aria-labelledby="t d">
+<title id="t">Weather at the gate: Naples Capodichino METAR</title>
+<desc id="d">{esc(desc)}</desc>
+<style>.m{{font-family:{MONO}}}</style>
+{panel}
+<text x="40" y="48" class="m" font-size="13" letter-spacing="3" fill="{t['f_head']}">WEATHER AT THE GATE · LIRN NAPLES CAPODICHINO</text>
+{badge}{raw_t}{''.join(cells)}
+<text x="40" y="{H-26}" class="m" font-size="11" fill="{t['f_foot']}">METAR from aviationweather.gov · refreshed every 6 hours by GitHub Actions</text>
+</svg>
+"""
+
+def esc(s):
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
 # ------------------------------------------------------------- skyline
 # GitHub Skyline output (isometric contribution calendar) restyled per theme.
 # Source fills: three floor shades, then the contribution columns, darkest first.
@@ -406,6 +488,12 @@ SKY_COLS = ("#57202c", "#681d30", "#912c43", "#7a243a", "#b6324e", "#bd294b", "#
 SKY_SRC = Path(__file__).resolve().parents[1] / "assets" / "cinema" / "skyline.svg"
 
 def skyline(t, theme, src=SKY_SRC):
+    data = load("contributions")
+    if data:
+        return skyline_from_data(t, data)
+    return skyline_legacy(t, theme, src)
+
+def skyline_legacy(t, theme, src=SKY_SRC):
     raw = src.read_text(encoding="utf-8")
     body = raw[raw.index("<g>") + 3: raw.index("</g>")]
     for old, new in zip(SKY_FLOOR + SKY_COLS, t["k_floor"] + t["k_cols"]):
@@ -424,6 +512,40 @@ def skyline(t, theme, src=SKY_SRC):
 </svg>
 """
 
+def skyline_from_data(t, data):
+    """Isometric contribution calendar: weeks run right and away, days run toward the viewer."""
+    weeks = data["weeks"]
+    peak = max([c for w in weeks for c in w] + [1])
+    WX, WY, DX, DY, TW = 12.0, -1.4, 7.0, 4.0, 12.0
+    ox, oy = 92, 146
+    cols = t["k_cols"]
+    faces = {1: (cols[0], cols[1], cols[2]), 2: (cols[3], cols[1], cols[4]),
+             3: (cols[3], cols[4], cols[5]), 4: (cols[5], cols[4], cols[6])}
+    parts = []
+    for w in range(len(weeks) - 1, -1, -1):        # far weeks first
+        for d, c in enumerate(weeks[w]):            # back days first
+            x, y = ox + w * WX + d * DX, oy + w * WY + d * DY
+            if c == 0:
+                left, front, top, h = *t["k_floor"], 2
+            else:
+                lvl = min(4, 1 + int(4 * c / (peak + 1)))
+                left, front, top = faces[lvl]
+                h = 3 + 46 * (c / peak) ** .6
+            parts.append(f'<path fill="{left}" d="M{x:.1f} {y:.1f}v-{h:.1f}l{DX} {DY}v{h:.1f}z"/>'
+                         f'<path fill="{front}" d="M{x+DX:.1f} {y+DY:.1f}v-{h:.1f}l{TW} {WY}v{h:.1f}z"/>'
+                         f'<path fill="{top}" d="M{x:.1f} {y-h:.1f}l{TW} {WY} {DX} {DY} -{TW} {-WY}z"/>')
+    sub = f"{data['user']} · {data['from']} → {data['to']} · {data['total']} contributions"
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 185" width="850" height="185" role="img" aria-labelledby="t d">
+<title id="t">Contribution skyline</title>
+<desc id="d">Isometric view of the public GitHub contribution calendar, {sub}. Taller columns mean more contributions that day. Rebuilt weekly.</desc>
+<style>.m{{font-family:{MONO}}}</style>
+<rect x=".5" y=".5" width="849" height="184" rx="10" fill="{t['bg']}" stroke="{t['rule']}"/>
+<g>{''.join(parts)}</g>
+<text class="m" x="30" y="36" font-size="13" letter-spacing="2.5" fill="{t['neon']}">FLIGHT LOG · CONTRIBUTION SKYLINE</text>
+<text class="m" x="30" y="58" font-size="12" letter-spacing="1" fill="{t['muted']}">{sub}</text>
+</svg>
+"""
+
 # ------------------------------------------------------------- main
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
@@ -434,11 +556,11 @@ def main():
             ratio = contrast(fg, bg)
             if ratio < need:
                 failures.append(f"{theme}: {fg} on {bg} = {ratio:.2f} < {need}")
-        for name, fn in (("boarding-pass", boarding_pass), ("radar", radar), ("strips", strip_bay), ("radio", radio), ("skyline", skyline), ("ratings", ratings)):
+        for name, fn in (("boarding-pass", boarding_pass), ("radar", radar), ("strips", strip_bay), ("radio", radio), ("skyline", skyline), ("ratings", ratings), ("metar", metar)):
             (out / f"{name}-{theme}.svg").write_text(fn(t, theme), encoding="utf-8")
     if failures:
         sys.exit("WCAG contrast check failed:\n" + "\n".join(failures))
-    print(f"wrote 12 SVGs to {out}, all text colours pass WCAG AA (4.5:1)")
+    print(f"wrote 14 SVGs to {out}, all text colours pass WCAG AA (4.5:1)")
 
 if __name__ == "__main__":
     main()

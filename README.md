@@ -92,6 +92,12 @@ More on [denis-aviation](https://denis7kom.github.io/denis-aviation/#atc).
 ## Flight data
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/metar-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/metar-light.svg">
+  <img src="./.github/assets/flight/metar-light.svg" width="900" alt="Live weather at Naples Capodichino (LIRN): the latest METAR with wind, visibility, temperature, pressure and flight category. Refreshed every 6 hours.">
+</picture>
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=0E0B0C&amp;title_color=F2B33D&amp;text_color=F4ECE2&amp;icon_color=2FE6D6&amp;border_color=2A2224&amp;border_radius=10&amp;disable_animations=true&amp;locale=en">
   <source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=FBF7F1&amp;title_color=7A4A00&amp;text_color=1B1416&amp;icon_color=0A6F69&amp;border_color=E2D6C6&amp;border_radius=10&amp;disable_animations=true&amp;locale=en">
   <img src="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=FBF7F1&amp;title_color=7A4A00&amp;text_color=1B1416&amp;icon_color=0A6F69&amp;border_color=E2D6C6&amp;border_radius=10&amp;disable_animations=true&amp;locale=en" width="470" alt="GitHub stats: stars, commits in the last year, pull requests, issues, contributions">
