@@ -94,6 +94,12 @@ Di più su [denis-aviation](https://denis7kom.github.io/denis-aviation/#atc).
 ## Dati di volo
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/metar-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/metar-light.svg">
+  <img src="./.github/assets/flight/metar-light.svg" width="900" alt="Meteo in tempo reale a Napoli Capodichino (LIRN): l'ultimo METAR con vento, visibilità, temperatura, pressione e categoria di volo. Aggiornato ogni 6 ore.">
+</picture>
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=0E0B0C&amp;title_color=F2B33D&amp;text_color=F4ECE2&amp;icon_color=2FE6D6&amp;border_color=2A2224&amp;border_radius=10&amp;disable_animations=true&amp;locale=it">
   <source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=FBF7F1&amp;title_color=7A4A00&amp;text_color=1B1416&amp;icon_color=0A6F69&amp;border_color=E2D6C6&amp;border_radius=10&amp;disable_animations=true&amp;locale=it">
   <img src="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=FBF7F1&amp;title_color=7A4A00&amp;text_color=1B1416&amp;icon_color=0A6F69&amp;border_color=E2D6C6&amp;border_radius=10&amp;disable_animations=true&amp;locale=it" width="470" alt="Statistiche GitHub: stelle, commit dell'ultimo anno, pull request, issue, contributi">

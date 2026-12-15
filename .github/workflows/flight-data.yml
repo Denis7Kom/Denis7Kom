@@ -1,0 +1,59 @@
+name: Flight data
+# Refreshes the live parts of the profile artwork: the LIRN METAR panel and
+# the contribution skyline. Each source fails independently and keeps its
+# previous data.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/scripts/profile_art.py'
+      - '.github/scripts/fetch_flight_data.py'
+      - '.github/workflows/flight-data.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Render artwork and check contrast
+        run: python3 .github/scripts/profile_art.py "$RUNNER_TEMP/art"
+      - name: Validate SVG
+        run: python3 -c "import glob,sys,xml.etree.ElementTree as E; [E.parse(f) for f in glob.glob(sys.argv[1]+'/*.svg')]" "$RUNNER_TEMP/art"
+  update:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: flight-data
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch contributions and METAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/fetch_flight_data.py .github/assets/flight/data
+      - name: Render artwork
+        run: python3 .github/scripts/profile_art.py .github/assets/flight
+      - name: Refresh the 3D model (once a week)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Monday 00:xx UTC run, or a manual run
+          [ "$(date -u +%u%H)" = "100" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || exit 0
+          gh extension install github/gh-skyline
+          gh skyline --user Denis7Kom --output .github/assets/cinema/skyline.stl
+      - name: Commit changes
+        run: |
+          git add .github/assets/flight .github/assets/cinema/skyline.stl
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: refresh flight data"
+          git push origin HEAD:main
