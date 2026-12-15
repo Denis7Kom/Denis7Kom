@@ -171,6 +171,7 @@ TARGETS = [  # callsign, role, stack, bearing, range, status
     ("AU02", "SEC RULES", "FIRESTORE", 28, .70, "done"),
     ("FD03", "AUTH+PKCE", "RN·SUPABASE", 118, .62, "done"),
     ("AV04", "SOLO", "WEBGL·FIREBASE", 200, .82, "active"),
+    ("BN06", "SOLO · 3 LANG", "THREE.JS·CI", 72, .9, "done"),
 ]
 
 def pt(bearing, rng):
@@ -223,7 +224,7 @@ def radar(t, theme):
              else f'<rect width="900" height="480" rx="16" fill="{t["r_bg"]}"/>')
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="900" height="480" viewBox="0 0 900 480" role="img" aria-labelledby="t d">
 <title id="t">Approach radar around Naples airport (LIRN, runway 05/23). Each target is a project.</title>
-<desc id="d">VS01, VibeShop: done, team lead, Java and MySQL. AU02, Appunti Unisa: done, security rules, Firestore. FD03, FantaD: done, sign-in and PKCE, React Native and Supabase. AV04, denis-aviation: active, solo project, WebGL and Firebase. SB05, Spring Boot: learning, climbing out of runway 23. Done targets are squares, active is a diamond, learning is a triangle.</desc>
+<desc id="d">VS01, VibeShop: done, team lead, Java and MySQL. AU02, Appunti Unisa: done, security rules, Firestore. FD03, FantaD: done, sign-in and PKCE, React Native and Supabase. AV04, denis-aviation: active, solo project, WebGL and Firebase. BN06, BINARIO: done, solo guide to Italian trains in three languages, Three.js and CI checks. SB05, Spring Boot: learning, climbing out of runway 23. Done targets are squares, active is a diamond, learning is a triangle.</desc>
 <style>
  .m{{font-family:{MONO}}} .s{{font-family:{SERIF}}}
  .sweep{{transform-origin:{CX}px {CY}px;animation:spin {SWEEP}s linear infinite}} @keyframes spin{{to{{transform:rotate(360deg)}}}}

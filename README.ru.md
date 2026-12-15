@@ -19,7 +19,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/radar-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/radar-light.svg">
-  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Радар захода вокруг аэропорта Неаполя, полоса 05/23. Каждая цель на экране — проект. VS01 VibeShop: завершён, лидер команды, Java и MySQL. AU02 Appunti Unisa: завершён, правила безопасности в Firestore. FD03 FantaD: завершён, вход и PKCE, React Native и Supabase. AV04 denis-aviation: в работе, один, WebGL и Firebase. SB05 Spring Boot: изучаю, набор высоты.">
+  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Радар захода вокруг аэропорта Неаполя, полоса 05/23. Каждая цель на экране — проект. VS01 VibeShop: завершён, лидер команды, Java и MySQL. AU02 Appunti Unisa: завершён, правила безопасности в Firestore. FD03 FantaD: завершён, вход и PKCE, React Native и Supabase. AV04 denis-aviation: в работе, один, WebGL и Firebase. BN06 BINARIO: завершён, один, гид по поездам Италии на трёх языках, Three.js. SB05 Spring Boot: изучаю, набор высоты.">
 </picture>
 
 | Позывной | Проект | Моя часть |
@@ -28,6 +28,7 @@
 | AU02 | [Appunti Unisa](https://github.com/Culobomb-Labs/Study) | Система жалоб (segnalazioni): правила Firestore, лимит отправки, тесты правил в CI |
 | FD03 | [FantaD](https://github.com/fonzorandy03/Fanta_D) | Вход, роли, профиль, приглашения в лиги, восстановление пароля через PKCE. Командный проект |
 | AV04 | [denis-aviation](https://github.com/Denis7Kom/denis-aviation) · [сайт](https://denis7kom.github.io/denis-aviation/) | Один. 3D-самолёты на WebGL, Firebase, Cloudflare Worker для уведомлений в Telegram |
+| BN06 | [BINARIO](https://github.com/Denis7Kom/trains_it) · [сайт](https://denis7kom.github.io/trains_it/?lang=ru) | Один. Гид по поездам Италии на русском, английском и итальянском, Three.js, проверки в GitHub Actions |
 | SB05 | Spring Boot | Изучаю сейчас |
 
 ## Допуски

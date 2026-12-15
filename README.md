@@ -19,7 +19,7 @@ Computer Science student at the University of Salerno · Naples · Italian, Engl
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/radar-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/radar-light.svg">
-  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Approach radar around Naples airport, runway 05/23. Each target is a project. VS01 VibeShop: done, team lead, Java and MySQL. AU02 Appunti Unisa: done, security rules in Firestore. FD03 FantaD: done, sign-in and PKCE, React Native and Supabase. AV04 denis-aviation: active, solo, WebGL and Firebase. SB05 Spring Boot: learning, climbing out.">
+  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Approach radar around Naples airport, runway 05/23. Each target is a project. VS01 VibeShop: done, team lead, Java and MySQL. AU02 Appunti Unisa: done, security rules in Firestore. FD03 FantaD: done, sign-in and PKCE, React Native and Supabase. AV04 denis-aviation: active, solo, WebGL and Firebase. BN06 BINARIO: done, solo guide to Italian trains in three languages, Three.js. SB05 Spring Boot: learning, climbing out.">
 </picture>
 
 | Callsign | Project | My part |
@@ -28,6 +28,7 @@ Computer Science student at the University of Salerno · Naples · Italian, Engl
 | AU02 | [Appunti Unisa](https://github.com/Culobomb-Labs/Study) | The reporting system: Firestore rules, quota, rule tests in CI |
 | FD03 | [FantaD](https://github.com/fonzorandy03/Fanta_D) | Sign-in, roles, profile, league invitations, PKCE password recovery. Team project |
 | AV04 | [denis-aviation](https://github.com/Denis7Kom/denis-aviation) · [live](https://denis7kom.github.io/denis-aviation/) | Solo. 3D aircraft in WebGL, Firebase, a Cloudflare Worker for Telegram alerts |
+| BN06 | [BINARIO](https://github.com/Denis7Kom/trains_it) · [live](https://denis7kom.github.io/trains_it/en/) | Solo. Guide to Italian trains in Russian, English and Italian, Three.js, checks in GitHub Actions |
 | SB05 | Spring Boot | Learning now |
 
 ## Type ratings
