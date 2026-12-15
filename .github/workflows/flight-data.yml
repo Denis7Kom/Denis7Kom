@@ -1,6 +1,7 @@
 name: Flight data
 # Refreshes the live parts of the profile artwork: the LIRN METAR panel and
-# the contribution skyline. Each source fails independently and keeps its
+# the contribution skyline. (gh-skyline STL output is ~29 MB, so the 3D model
+# is not refreshed automatically: it would bloat the repository every week.) Each source fails independently and keeps its
 # previous data.
 on:
   schedule:
@@ -40,18 +41,9 @@ jobs:
         run: python3 .github/scripts/fetch_flight_data.py .github/assets/flight/data
       - name: Render artwork
         run: python3 .github/scripts/profile_art.py .github/assets/flight
-      - name: Refresh the 3D model (once a week)
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # Monday 00:xx UTC run, or a manual run
-          [ "$(date -u +%u%H)" = "100" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || exit 0
-          gh extension install github/gh-skyline
-          gh skyline --user Denis7Kom --output .github/assets/cinema/skyline.stl
       - name: Commit changes
         run: |
-          git add .github/assets/flight .github/assets/cinema/skyline.stl
+          git add .github/assets/flight
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
