@@ -87,6 +87,8 @@ def text_pairs(t):
         p.append((t[k], t["s_strip"], 4.5))
     for k in ("f_head", "f_text", "f_foot", "f_pilot", "f_atc"):
         p.append((t[k], t["f_panel"], 4.5))
+    for band, *_ in RATINGS:  # chip borders and markers: non-text, need 3:1
+        p.append((band, t["s_strip"], 3.0))
     for k in ("w_title", "w_text", "w_icon"):
         p.append((t[k], t["w_bg"], 4.5))
     return p
@@ -115,7 +117,7 @@ def boarding_pass(t, theme):
               if paper else "")
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300" role="img" aria-labelledby="t d">
 <title id="t">Boarding pass, flight DEN 777, Moscow SVO to Naples NAP</title>
-<desc id="d">Passenger Komarov, Denis. Class: Java and application security. Gate: open to work. Seat: internship or junior role, or freelance. Seat number 7K. A small aircraft flies once along the route from Moscow to Naples.</desc>
+<desc id="d">Passenger Denis Komarov. Class: application security and secure development lifecycle (AppSec, SSDLC). Gate: open to work. Seat: internship or junior role, or freelance. Seat number 7K. A small aircraft flies once along the route from Moscow to Naples.</desc>
 <style>
  .m{{font-family:{MONO}}} .s{{font-family:{SERIF}}}
  .route{{stroke-dasharray:4 7;animation:dash 1.2s linear infinite}} @keyframes dash{{to{{stroke-dashoffset:-11}}}}
@@ -142,7 +144,7 @@ def boarding_pass(t, theme):
   <text x="36" y="244">PASSENGER</text><text x="200" y="244">CLASS</text><text x="350" y="244">GATE</text><text x="500" y="244">SEAT</text>
  </g>
  <g class="m" font-size="14" fill="{t['ink']}">
-  <text x="36" y="266">KOMAROV / DENIS</text><text x="200" y="266">JAVA · APPSEC</text>
+  <text x="36" y="266">DENIS KOMAROV</text><text x="200" y="266">APPSEC · SSDLC</text>
   <text x="350" y="266" fill="{t['neon']}" class="gate">OPEN TO WORK</text><text x="500" y="266">INTERN · JUNIOR</text>
  </g>
  <text x="500" y="284" class="m" font-size="11" fill="{t['muted']}">or FREELANCE</text>
@@ -336,6 +338,66 @@ def radio(t, theme):
 </svg>
 """
 
+
+# -------------------------------------------------------- type ratings
+RATINGS = [  # band, kind, label, sub, chips
+    ("#1E6B37", "done", "RATED", "USED IN PROJECTS",
+     ["JAVA", "JSP / SERVLETS", "MYSQL", "HTML · CSS · JS", "TYPESCRIPT", "REACT NATIVE", "FIREBASE", "SUPABASE", "GIT + ACTIONS"]),
+    ("#C8102E", "active", "SECURITY", "SHIPPED IN CODE",
+     ["PARAMETERIZED SQL", "ACCESS FILTERS", "ROLE-BASED ROUTES", "FIRESTORE RULES", "PKCE RECOVERY", "RULE TESTS IN CI"]),
+    ("#2F6FC0", "done", "NETWORKS", "SYSADMIN BACKGROUND",
+     ["NETWORKING", "SYSTEM ADMINISTRATION"]),
+    ("#8A4B00", "learning", "IN TRAINING", "NEXT RATINGS",
+     ["SPRING BOOT", "DEVSECOPS", "DEVOPS", "PENTESTING", "SOC", "COMPLIANCE"]),
+]
+CH_W, CH_PAD, CH_GAP, CH_H = 7.25, 10, 8, 22   # 12px mono: ~7.25 px per char
+
+def ratings(t, theme):
+    x0, x_chips, x_max = 28, 236, 860
+    y, rows = 58, []
+    for i, (band, kind, label, sub, chips) in enumerate(RATINGS):
+        lines, cur, cx = [], [], x_chips
+        for c in chips:
+            w = len(c) * CH_W + 2 * CH_PAD
+            if cur and cx + w > x_max:
+                lines.append(cur); cur, cx = [], x_chips
+            cur.append((c, cx, w)); cx += w + CH_GAP
+        lines.append(cur)
+        h = 24 + len(lines) * CH_H + (len(lines) - 1) * 8
+        h = max(h, 58)
+        sh = ' filter="url(#sh)"' if t["s_shadow"] == "1" else ""
+        mk = marker(kind, x0 + 30, y + 21, band, 5) if kind != "learning" else \
+            f'<path d="M{x0+30} {y+15} L{x0+36} {y+26} L{x0+24} {y+26}Z" fill="none" stroke="{band}" stroke-width="2"/>'
+        g = [f'<g class="in" style="animation-delay:{i*.2:.1f}s">',
+             f'<rect x="{x0}" y="{y}" width="844" height="{h}" rx="3" fill="{t["s_strip"]}"{sh}/>',
+             f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{band}"/>', mk,
+             f'<text x="{x0+46}" y="{y+27}" class="m" font-size="16" font-weight="700" fill="{t["s_ink"]}">{label}</text>',
+             f'<text x="{x0+24}" y="{y+46}" class="m" font-size="10" letter-spacing="1.5" fill="{t["s_lbl"]}">{sub}</text>',
+             f'<line x1="{x_chips-14}" y1="{y}" x2="{x_chips-14}" y2="{y+h}" stroke="{t["s_div"]}"/>']
+        for li, line in enumerate(lines):
+            cy = y + 12 + li * (CH_H + 8)
+            for c, cx, w in line:
+                g.append(f'<rect x="{cx:.1f}" y="{cy}" width="{w:.1f}" height="{CH_H}" rx="3" fill="none" stroke="{band}" stroke-width="1.4"/>'
+                         f'<text x="{cx+CH_PAD:.1f}" y="{cy+15}" class="m" font-size="12" fill="{t["s_ink"]}">{c}</text>')
+        g.append('</g>')
+        rows.append("".join(g)); y += h + 10
+    H = y + 34
+    desc = " ".join(f"{l.title()} ({s.lower()}): {', '.join(c.title() for c in ch)}." for _, _, l, s, ch in RATINGS)
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="900" height="{H}" viewBox="0 0 900 {H}" role="img" aria-labelledby="t d">
+<title id="t">Type ratings: what I am cleared for and what I am training for</title>
+<desc id="d">{desc}</desc>
+<style>.m{{font-family:{MONO}}} .s{{font-family:{SERIF}}}
+ .in{{animation:in .6s cubic-bezier(.2,.8,.2,1) both}} @keyframes in{{from{{transform:translateX(-40px);opacity:0}}to{{transform:none;opacity:1}}}}
+ {REDUCE}</style>
+<defs><filter id="sh" x="-2%" y="-20%" width="104%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".18"/></filter></defs>
+<rect width="900" height="{H}" rx="16" fill="{t['s_bg']}"/>
+<text x="28" y="38" class="m" font-size="13" letter-spacing="3" fill="{t['s_title']}">TYPE RATINGS · CLEARED FOR</text>
+<text x="872" y="38" text-anchor="end" class="s" font-style="italic" font-size="14" fill="{t['s_note']}">square: rated · diamond: shipped · triangle: in training</text>
+{''.join(rows)}
+<text x="28" y="{H-14}" class="m" font-size="11" letter-spacing="1" fill="{t['s_note']}">FOCUS: SECURE DEVELOPMENT OF APPS AND WEBSITES · BUILDING SECURITY SYSTEMS</text>
+</svg>
+"""
+
 # ------------------------------------------------------------- skyline
 # GitHub Skyline output (isometric contribution calendar) restyled per theme.
 # Source fills: three floor shades, then the contribution columns, darkest first.
@@ -372,11 +434,11 @@ def main():
             ratio = contrast(fg, bg)
             if ratio < need:
                 failures.append(f"{theme}: {fg} on {bg} = {ratio:.2f} < {need}")
-        for name, fn in (("boarding-pass", boarding_pass), ("radar", radar), ("strips", strip_bay), ("radio", radio), ("skyline", skyline)):
+        for name, fn in (("boarding-pass", boarding_pass), ("radar", radar), ("strips", strip_bay), ("radio", radio), ("skyline", skyline), ("ratings", ratings)):
             (out / f"{name}-{theme}.svg").write_text(fn(t, theme), encoding="utf-8")
     if failures:
         sys.exit("WCAG contrast check failed:\n" + "\n".join(failures))
-    print(f"wrote 10 SVGs to {out}, all text colours pass WCAG AA (4.5:1)")
+    print(f"wrote 12 SVGs to {out}, all text colours pass WCAG AA (4.5:1)")
 
 if __name__ == "__main__":
     main()
