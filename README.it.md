@@ -40,6 +40,8 @@ Studente di Informatica all'Università di Salerno · Napoli · italiano, ingles
 
 Il mio focus: sviluppo sicuro di applicazioni e siti e realizzazione di sistemi di protezione. Le prove di ogni voce di sicurezza sono nella checklist qui sotto.
 
+<sub>Dove si trova nel codice: [VibeShop](https://github.com/Denis7Kom/website-turbo-layout) (Java, JSP, MySQL, filtri) · [FantaD](https://github.com/fonzorandy03/Fanta_D) (TypeScript, React Native, Supabase, PKCE) · [Appunti Unisa](https://github.com/Culobomb-Labs/Study) (Firebase, regole Firestore, test in Actions) · [denis-aviation](https://github.com/Denis7Kom/denis-aviation) (JS, WebGL)</sub>
+
 ## Checklist pre-volo
 
 Ogni voce rimanda al codice in cui l'ho applicata.

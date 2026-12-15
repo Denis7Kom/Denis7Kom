@@ -40,6 +40,8 @@
 
 Мой фокус: безопасная разработка приложений и сайтов и создание систем защиты. Доказательства по каждому пункту безопасности в чеклисте ниже.
 
+<sub>Где это в коде: [VibeShop](https://github.com/Denis7Kom/website-turbo-layout) (Java, JSP, MySQL, фильтры) · [FantaD](https://github.com/fonzorandy03/Fanta_D) (TypeScript, React Native, Supabase, PKCE) · [Appunti Unisa](https://github.com/Culobomb-Labs/Study) (Firebase, правила Firestore, тесты в Actions) · [denis-aviation](https://github.com/Denis7Kom/denis-aviation) (JS, WebGL)</sub>
+
 ## Предполётный чеклист
 
 Каждый пункт ведёт на код, где я это сделал.
