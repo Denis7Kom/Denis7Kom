@@ -30,6 +30,24 @@ Computer Science student at the University of Salerno · Naples · Italian, Engl
 | AV04 | [denis-aviation](https://github.com/Denis7Kom/denis-aviation) · [live](https://denis7kom.github.io/denis-aviation/) | Solo. 3D aircraft in WebGL, Firebase, a Cloudflare Worker for Telegram alerts |
 | SB05 | Spring Boot | Learning now |
 
+## Equipment
+
+**Cleared for** · used in projects, Java with JSP and Servlets
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=java,css,html,js,firebase,mysql,git&amp;theme=dark&amp;perline=8">
+  <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=java,css,html,js,firebase,mysql,git&amp;theme=light&amp;perline=8">
+  <img src="https://skillicons.dev/icons?i=java,css,html,js,firebase,mysql,git&amp;theme=light&amp;perline=8" width="336" alt="Java, CSS, HTML, JavaScript, Firebase, MySQL, Git">
+</picture>
+
+**In training** · exploring now, plus web security: OWASP Top 10, SQL injection
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=react,spring,materialui,flutter,redux,gatsby,nodejs,aws&amp;theme=dark&amp;perline=8">
+  <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=react,spring,materialui,flutter,redux,gatsby,nodejs,aws&amp;theme=light&amp;perline=8">
+  <img src="https://skillicons.dev/icons?i=react,spring,materialui,flutter,redux,gatsby,nodejs,aws&amp;theme=light&amp;perline=8" width="384" alt="React, Spring, Material UI, Flutter, Redux, Gatsby, Node.js, AWS">
+</picture>
+
 ## Pre-flight checklist
 
 Every item links to code where I did it.
@@ -77,6 +95,39 @@ More on [denis-aviation](https://denis7kom.github.io/denis-aviation/#atc).
 **DEN777:** Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN777.
 </details>
 
+## Flight data
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=0E0B0C&amp;title_color=F2B33D&amp;text_color=F4ECE2&amp;icon_color=2FE6D6&amp;border_color=2A2224&amp;border_radius=10&amp;disable_animations=true&amp;locale=en">
+  <source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=FBF7F1&amp;title_color=7A4A00&amp;text_color=1B1416&amp;icon_color=0A6F69&amp;border_color=E2D6C6&amp;border_radius=10&amp;disable_animations=true&amp;locale=en">
+  <img src="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=FBF7F1&amp;title_color=7A4A00&amp;text_color=1B1416&amp;icon_color=0A6F69&amp;border_color=E2D6C6&amp;border_radius=10&amp;disable_animations=true&amp;locale=en" width="470" alt="GitHub stats: stars, commits in the last year, pull requests, issues, contributions">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=Denis7Kom&amp;layout=compact&amp;langs_count=6&amp;bg_color=0E0B0C&amp;title_color=F2B33D&amp;text_color=F4ECE2&amp;icon_color=2FE6D6&amp;border_color=2A2224&amp;border_radius=10&amp;disable_animations=true&amp;locale=en">
+  <source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=Denis7Kom&amp;layout=compact&amp;langs_count=6&amp;bg_color=FBF7F1&amp;title_color=7A4A00&amp;text_color=1B1416&amp;icon_color=0A6F69&amp;border_color=E2D6C6&amp;border_radius=10&amp;disable_animations=true&amp;locale=en">
+  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=Denis7Kom&amp;layout=compact&amp;langs_count=6&amp;bg_color=FBF7F1&amp;title_color=7A4A00&amp;text_color=1B1416&amp;icon_color=0A6F69&amp;border_color=E2D6C6&amp;border_radius=10&amp;disable_animations=true&amp;locale=en" width="340" alt="Most used languages in public repositories">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=onedark&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;no-bg=true&amp;title=Commits,PullRequest,Issues,Repositories">
+  <source media="(prefers-color-scheme: light)" srcset="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=flat&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;no-bg=true&amp;title=Commits,PullRequest,Issues,Repositories">
+  <img src="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=flat&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;no-bg=true&amp;title=Commits,PullRequest,Issues,Repositories" width="580" alt="GitHub trophies for commits, pull requests, issues and repositories">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/skyline-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/skyline-light.svg">
+  <img src="./.github/assets/flight/skyline-light.svg" width="900" alt="Contribution skyline: isometric view of the public contribution calendar. Taller columns mean more contributions.">
+</picture>
+
+<sub>[Contribution calendar](https://github.com/Denis7Kom) · [3D model](./.github/assets/cinema/skyline.stl) · [gh-skyline](https://github.com/github/gh-skyline)</sub>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://quotes-github-readme.vercel.app/api?type=horizontal&amp;theme=dark&amp;backgroundColor=0E0B0C&amp;quoteColor=F4ECE2&amp;authorColor=F2B33D&amp;symbolColor=2FE6D6">
+  <source media="(prefers-color-scheme: light)" srcset="https://quotes-github-readme.vercel.app/api?type=horizontal&amp;theme=light&amp;backgroundColor=FBF7F1&amp;quoteColor=1B1416&amp;authorColor=7A4A00&amp;symbolColor=0A6F69">
+  <img src="https://quotes-github-readme.vercel.app/api?type=horizontal&amp;theme=light&amp;backgroundColor=FBF7F1&amp;quoteColor=1B1416&amp;authorColor=7A4A00&amp;symbolColor=0A6F69" width="600" alt="Random quote of the day">
+</picture>
+
 **Gate open:** internships in Italy, freelance and international roles. [Message me on Telegram](https://t.me/dionigi) with the role in two lines.
 
-<sub>[Leggi in italiano](./README.it.md) · [Portfolio](https://denis7kom.github.io/denis-komarov/) · [Drone and photo work](https://denis7kom.github.io/Denis-Komarov-PH/) · Animations stop when your system asks for reduced motion.</sub>
+<sub>[Leggi in italiano](./README.it.md) · [Читать по-русски](./README.ru.md) · [Portfolio](https://denis7kom.github.io/denis-komarov/) · [Drone and photo work](https://denis7kom.github.io/Denis-Komarov-PH/) · Animations stop when your system asks for reduced motion.</sub>

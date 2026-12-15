@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Profile artwork for Denis7Kom: boarding pass, approach radar, ATC strip bay and a clearance radio exchange.
+"""Profile artwork for Denis7Kom: boarding pass, approach radar, ATC strip bay, a clearance radio exchange
+and the contribution skyline restyled to match.
 
 Every image is generated in two designed themes (not an inversion):
   dark  - night cockpit / radar room
@@ -35,6 +36,10 @@ T = {
         # radio
         f_frame="#0B0F0E", f_panel="#0B0F0E", f_head="#A8C2B8", f_text="#E6EDF3", f_foot="#93ABA1",
         f_pilot="#2FE6D6", f_atc="#F2B33D", f_live="#E5203A",
+        # third-party widgets in the README (stats, languages, quote) and the skyline
+        w_bg="#0E0B0C", w_title="#F2B33D", w_text="#F4ECE2", w_icon="#2FE6D6", w_border="#2A2224",
+        k_floor=("#1A1517", "#211A1C", "#2A2224"),
+        k_cols=("#5A1019", "#741522", "#A81B2E", "#8C1A2A", "#D0263D", "#D82A40", "#FF5A6E"),
     ),
     "light": dict(
         bg="#FBF7F1", ink="#1B1416", muted="#5E534C", neon="#0A6F69", red="#C8102E",
@@ -51,6 +56,9 @@ T = {
         # radio: dark instrument in a light bezel
         f_frame="#E7DFD1", f_panel="#101615", f_head="#A8C2B8", f_text="#E6EDF3", f_foot="#93ABA1",
         f_pilot="#2FE6D6", f_atc="#F2B33D", f_live="#E5203A",
+        w_bg="#FBF7F1", w_title="#7A4A00", w_text="#1B1416", w_icon="#0A6F69", w_border="#E2D6C6",
+        k_floor=("#D8CDBB", "#CFC2AE", "#EAE1D3"),
+        k_cols=("#7E1424", "#97182B", "#C8102E", "#8C1A2A", "#D0263D", "#B5122B", "#E5203A"),
     ),
 }
 
@@ -79,6 +87,8 @@ def text_pairs(t):
         p.append((t[k], t["s_strip"], 4.5))
     for k in ("f_head", "f_text", "f_foot", "f_pilot", "f_atc"):
         p.append((t[k], t["f_panel"], 4.5))
+    for k in ("w_title", "w_text", "w_icon"):
+        p.append((t[k], t["w_bg"], 4.5))
     return p
 
 # ------------------------------------------------------------- shapes
@@ -326,6 +336,32 @@ def radio(t, theme):
 </svg>
 """
 
+# ------------------------------------------------------------- skyline
+# GitHub Skyline output (isometric contribution calendar) restyled per theme.
+# Source fills: three floor shades, then the contribution columns, darkest first.
+SKY_FLOOR = ("#222027", "#242128", "#353039")
+SKY_COLS = ("#57202c", "#681d30", "#912c43", "#7a243a", "#b6324e", "#bd294b", "#ff5b75")
+SKY_SRC = Path(__file__).resolve().parents[1] / "assets" / "cinema" / "skyline.svg"
+
+def skyline(t, theme, src=SKY_SRC):
+    raw = src.read_text(encoding="utf-8")
+    body = raw[raw.index("<g>") + 3: raw.index("</g>")]
+    for old, new in zip(SKY_FLOOR + SKY_COLS, t["k_floor"] + t["k_cols"]):
+        body = body.replace(f'fill="{old}"', f'fill="{new}"')
+    sub = raw[raw.rindex('font-size="22"'):]
+    sub = sub[sub.index(">") + 1: sub.index("</text>")]
+    frame = (f'<rect x=".5" y=".5" width="849" height="184" rx="10" fill="{t["bg"]}" stroke="{t["rule"]}"/>')
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 185" width="850" height="185" role="img" aria-labelledby="t d">
+<title id="t">Contribution skyline</title>
+<desc id="d">Isometric view of the public GitHub contribution calendar, {sub}. Taller columns mean more contributions that day.</desc>
+<style>.m{{font-family:{MONO}}}</style>
+{frame}
+<g>{body}</g>
+<text class="m" x="30" y="36" font-size="13" letter-spacing="2.5" fill="{t['neon']}">FLIGHT LOG · CONTRIBUTION SKYLINE</text>
+<text class="m" x="30" y="166" font-size="13" letter-spacing="1" fill="{t['muted']}">{sub}</text>
+</svg>
+"""
+
 # ------------------------------------------------------------- main
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
@@ -336,11 +372,11 @@ def main():
             ratio = contrast(fg, bg)
             if ratio < need:
                 failures.append(f"{theme}: {fg} on {bg} = {ratio:.2f} < {need}")
-        for name, fn in (("boarding-pass", boarding_pass), ("radar", radar), ("strips", strip_bay), ("radio", radio)):
+        for name, fn in (("boarding-pass", boarding_pass), ("radar", radar), ("strips", strip_bay), ("radio", radio), ("skyline", skyline)):
             (out / f"{name}-{theme}.svg").write_text(fn(t, theme), encoding="utf-8")
     if failures:
         sys.exit("WCAG contrast check failed:\n" + "\n".join(failures))
-    print(f"wrote 8 SVGs to {out}, all text colours pass WCAG AA (4.5:1)")
+    print(f"wrote 10 SVGs to {out}, all text colours pass WCAG AA (4.5:1)")
 
 if __name__ == "__main__":
     main()

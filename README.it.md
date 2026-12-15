@@ -30,6 +30,24 @@ Studente di Informatica all'Università di Salerno · Napoli · italiano, ingles
 | AV04 | [denis-aviation](https://github.com/Denis7Kom/denis-aviation) · [sito](https://denis7kom.github.io/denis-aviation/) | Personale. Aerei 3D in WebGL, Firebase, un Cloudflare Worker per le notifiche Telegram |
 | SB05 | Spring Boot | In studio |
 
+## Dotazione di bordo
+
+**Abilitato** · usati nei progetti, Java con JSP e Servlet
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=java,css,html,js,firebase,mysql,git&amp;theme=dark&amp;perline=8">
+  <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=java,css,html,js,firebase,mysql,git&amp;theme=light&amp;perline=8">
+  <img src="https://skillicons.dev/icons?i=java,css,html,js,firebase,mysql,git&amp;theme=light&amp;perline=8" width="336" alt="Java, CSS, HTML, JavaScript, Firebase, MySQL, Git">
+</picture>
+
+**In addestramento** · li sto esplorando, più la sicurezza web: OWASP Top 10, SQL injection
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=react,spring,materialui,flutter,redux,gatsby,nodejs,aws&amp;theme=dark&amp;perline=8">
+  <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=react,spring,materialui,flutter,redux,gatsby,nodejs,aws&amp;theme=light&amp;perline=8">
+  <img src="https://skillicons.dev/icons?i=react,spring,materialui,flutter,redux,gatsby,nodejs,aws&amp;theme=light&amp;perline=8" width="384" alt="React, Spring, Material UI, Flutter, Redux, Gatsby, Node.js, AWS">
+</picture>
+
 ## Checklist pre-volo
 
 Ogni voce rimanda al codice in cui l'ho applicata.
@@ -79,6 +97,39 @@ Di più su [denis-aviation](https://denis7kom.github.io/denis-aviation/#atc).
 <sub>La fraseologia aeronautica è in inglese, come in volo.</sub>
 </details>
 
+## Dati di volo
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=0E0B0C&amp;title_color=F2B33D&amp;text_color=F4ECE2&amp;icon_color=2FE6D6&amp;border_color=2A2224&amp;border_radius=10&amp;disable_animations=true&amp;locale=it">
+  <source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=FBF7F1&amp;title_color=7A4A00&amp;text_color=1B1416&amp;icon_color=0A6F69&amp;border_color=E2D6C6&amp;border_radius=10&amp;disable_animations=true&amp;locale=it">
+  <img src="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=FBF7F1&amp;title_color=7A4A00&amp;text_color=1B1416&amp;icon_color=0A6F69&amp;border_color=E2D6C6&amp;border_radius=10&amp;disable_animations=true&amp;locale=it" width="470" alt="Statistiche GitHub: stelle, commit dell'ultimo anno, pull request, issue, contributi">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=Denis7Kom&amp;layout=compact&amp;langs_count=6&amp;bg_color=0E0B0C&amp;title_color=F2B33D&amp;text_color=F4ECE2&amp;icon_color=2FE6D6&amp;border_color=2A2224&amp;border_radius=10&amp;disable_animations=true&amp;locale=it">
+  <source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=Denis7Kom&amp;layout=compact&amp;langs_count=6&amp;bg_color=FBF7F1&amp;title_color=7A4A00&amp;text_color=1B1416&amp;icon_color=0A6F69&amp;border_color=E2D6C6&amp;border_radius=10&amp;disable_animations=true&amp;locale=it">
+  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=Denis7Kom&amp;layout=compact&amp;langs_count=6&amp;bg_color=FBF7F1&amp;title_color=7A4A00&amp;text_color=1B1416&amp;icon_color=0A6F69&amp;border_color=E2D6C6&amp;border_radius=10&amp;disable_animations=true&amp;locale=it" width="340" alt="Linguaggi più usati nei repository pubblici">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=onedark&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;no-bg=true&amp;title=Commits,PullRequest,Issues,Repositories">
+  <source media="(prefers-color-scheme: light)" srcset="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=flat&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;no-bg=true&amp;title=Commits,PullRequest,Issues,Repositories">
+  <img src="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=flat&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;no-bg=true&amp;title=Commits,PullRequest,Issues,Repositories" width="580" alt="Trofei GitHub per commit, pull request, issue e repository">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/skyline-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/skyline-light.svg">
+  <img src="./.github/assets/flight/skyline-light.svg" width="900" alt="Skyline dei contributi: vista isometrica del calendario pubblico dei contributi. Colonne più alte, più contributi.">
+</picture>
+
+<sub>[Calendario dei contributi](https://github.com/Denis7Kom) · [Modello 3D](./.github/assets/cinema/skyline.stl) · [gh-skyline](https://github.com/github/gh-skyline)</sub>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://quotes-github-readme.vercel.app/api?type=horizontal&amp;theme=dark&amp;backgroundColor=0E0B0C&amp;quoteColor=F4ECE2&amp;authorColor=F2B33D&amp;symbolColor=2FE6D6">
+  <source media="(prefers-color-scheme: light)" srcset="https://quotes-github-readme.vercel.app/api?type=horizontal&amp;theme=light&amp;backgroundColor=FBF7F1&amp;quoteColor=1B1416&amp;authorColor=7A4A00&amp;symbolColor=0A6F69">
+  <img src="https://quotes-github-readme.vercel.app/api?type=horizontal&amp;theme=light&amp;backgroundColor=FBF7F1&amp;quoteColor=1B1416&amp;authorColor=7A4A00&amp;symbolColor=0A6F69" width="600" alt="Citazione casuale del giorno">
+</picture>
+
 **Gate aperto:** stage in Italia, freelance e ruoli internazionali. [Scrivimi su Telegram](https://t.me/dionigi) con il ruolo in due righe.
 
-<sub>[Read in English](./README.md) · [Portfolio](https://denis7kom.github.io/denis-komarov/) · [Riprese con drone e foto](https://denis7kom.github.io/Denis-Komarov-PH/) · Le animazioni si fermano se il sistema chiede di ridurre il movimento.</sub>
+<sub>[Read in English](./README.md) · [Читать по-русски](./README.ru.md) · [Portfolio](https://denis7kom.github.io/denis-komarov/) · [Riprese con drone e foto](https://denis7kom.github.io/Denis-Komarov-PH/) · Le animazioni si fermano se il sistema chiede di ridurre il movimento.</sub>
