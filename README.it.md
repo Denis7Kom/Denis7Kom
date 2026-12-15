@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/boarding-pass-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/boarding-pass-light.svg">
-  <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Carta d'imbarco, volo DEN 777 da Mosca (SVO) a Napoli (NAP). Passeggero: Komarov, Denis. Classe: Java e sicurezza delle applicazioni. Gate: disponibile. Posto: stage, ruolo junior o freelance.">
+  <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Carta d'imbarco, volo DEN 777 da Mosca (SVO) a Napoli (NAP). Passeggero: Denis Komarov. Classe: sicurezza delle applicazioni e ciclo di sviluppo sicuro. Gate: disponibile. Posto: stage, ruolo junior o freelance.">
 </picture>
 
 # Precisione di Mosca. Mestiere di Napoli.
@@ -30,23 +30,15 @@ Studente di Informatica all'Università di Salerno · Napoli · italiano, ingles
 | AV04 | [denis-aviation](https://github.com/Denis7Kom/denis-aviation) · [sito](https://denis7kom.github.io/denis-aviation/) | Personale. Aerei 3D in WebGL, Firebase, un Cloudflare Worker per le notifiche Telegram |
 | SB05 | Spring Boot | In studio |
 
-## Dotazione di bordo
-
-**Abilitato** · usati nei progetti, Java con JSP e Servlet
+## Abilitazioni
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=java%2Ccss%2Chtml%2Cjs%2Cfirebase%2Cmysql%2Cgit&amp;theme=dark&amp;perline=8">
-  <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=java%2Ccss%2Chtml%2Cjs%2Cfirebase%2Cmysql%2Cgit&amp;theme=light&amp;perline=8">
-  <img src="https://skillicons.dev/icons?i=java%2Ccss%2Chtml%2Cjs%2Cfirebase%2Cmysql%2Cgit&amp;theme=light&amp;perline=8" width="336" alt="Java, CSS, HTML, JavaScript, Firebase, MySQL, Git">
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/ratings-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/ratings-light.svg">
+  <img src="./.github/assets/flight/ratings-light.svg" width="900" alt="Abilitazioni. Abilitato, usato nei progetti: Java, JSP e Servlet, MySQL, HTML, CSS, JavaScript, TypeScript, React Native, Firebase, Supabase, Git e GitHub Actions. Sicurezza, nel codice: SQL parametrizzato, filtri di accesso, route per ruolo, regole Firestore, recupero con PKCE, test delle regole in CI. Reti: esperienza da sistemista. In addestramento: Spring Boot, DevSecOps, DevOps, penetration testing, SOC, compliance.">
 </picture>
 
-**In addestramento** · li sto esplorando, più la sicurezza web: OWASP Top 10, SQL injection
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=react%2Cspring%2Cmaterialui%2Cflutter%2Credux%2Cgatsby%2Cnodejs%2Caws&amp;theme=dark&amp;perline=8">
-  <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=react%2Cspring%2Cmaterialui%2Cflutter%2Credux%2Cgatsby%2Cnodejs%2Caws&amp;theme=light&amp;perline=8">
-  <img src="https://skillicons.dev/icons?i=react%2Cspring%2Cmaterialui%2Cflutter%2Credux%2Cgatsby%2Cnodejs%2Caws&amp;theme=light&amp;perline=8" width="384" alt="React, Spring, Material UI, Flutter, Redux, Gatsby, Node.js, AWS">
-</picture>
+Il mio focus: sviluppo sicuro di applicazioni e siti e realizzazione di sistemi di protezione. Le prove di ogni voce di sicurezza sono nella checklist qui sotto.
 
 ## Checklist pre-volo
 

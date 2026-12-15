@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/boarding-pass-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/boarding-pass-light.svg">
-  <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Посадочный талон, рейс DEN 777 из Москвы (SVO) в Неаполь (NAP). Пассажир: Комаров Денис. Класс: Java и безопасность приложений. Выход: открыт для работы. Место: стажировка, junior-роль или фриланс.">
+  <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Посадочный талон, рейс DEN 777 из Москвы (SVO) в Неаполь (NAP). Пассажир: Денис Комаров. Класс: безопасность приложений и безопасный цикл разработки. Выход: открыт для работы. Место: стажировка, junior-роль или фриланс.">
 </picture>
 
 # Точность из Москвы. Мастерство из Неаполя.
@@ -30,23 +30,15 @@
 | AV04 | [denis-aviation](https://github.com/Denis7Kom/denis-aviation) · [сайт](https://denis7kom.github.io/denis-aviation/) | Один. 3D-самолёты на WebGL, Firebase, Cloudflare Worker для уведомлений в Telegram |
 | SB05 | Spring Boot | Изучаю сейчас |
 
-## Оборудование
-
-**Допущен** · использую в проектах, Java с JSP и Servlets
+## Допуски
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=java%2Ccss%2Chtml%2Cjs%2Cfirebase%2Cmysql%2Cgit&amp;theme=dark&amp;perline=8">
-  <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=java%2Ccss%2Chtml%2Cjs%2Cfirebase%2Cmysql%2Cgit&amp;theme=light&amp;perline=8">
-  <img src="https://skillicons.dev/icons?i=java%2Ccss%2Chtml%2Cjs%2Cfirebase%2Cmysql%2Cgit&amp;theme=light&amp;perline=8" width="336" alt="Java, CSS, HTML, JavaScript, Firebase, MySQL, Git">
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/ratings-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/ratings-light.svg">
+  <img src="./.github/assets/flight/ratings-light.svg" width="900" alt="Допуски. Допущен, использую в проектах: Java, JSP и Servlets, MySQL, HTML, CSS, JavaScript, TypeScript, React Native, Firebase, Supabase, Git и GitHub Actions. Безопасность, сделано в коде: параметризованные SQL-запросы, фильтры доступа, маршруты по ролям, правила Firestore, восстановление через PKCE, тесты правил в CI. Сети: опыт сисадмина. В обучении: Spring Boot, DevSecOps, DevOps, пентест, SOC, compliance.">
 </picture>
 
-**В обучении** · изучаю сейчас, плюс веб-безопасность: OWASP Top 10, SQL-инъекции
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=react%2Cspring%2Cmaterialui%2Cflutter%2Credux%2Cgatsby%2Cnodejs%2Caws&amp;theme=dark&amp;perline=8">
-  <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=react%2Cspring%2Cmaterialui%2Cflutter%2Credux%2Cgatsby%2Cnodejs%2Caws&amp;theme=light&amp;perline=8">
-  <img src="https://skillicons.dev/icons?i=react%2Cspring%2Cmaterialui%2Cflutter%2Credux%2Cgatsby%2Cnodejs%2Caws&amp;theme=light&amp;perline=8" width="384" alt="React, Spring, Material UI, Flutter, Redux, Gatsby, Node.js, AWS">
-</picture>
+Мой фокус: безопасная разработка приложений и сайтов и создание систем защиты. Доказательства по каждому пункту безопасности в чеклисте ниже.
 
 ## Предполётный чеклист
 
