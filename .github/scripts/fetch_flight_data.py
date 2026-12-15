@@ -4,6 +4,7 @@ fails, its previous JSON file is kept and the other still updates.
 
   contributions.json  public GitHub contribution calendar (GraphQL, needs GH_TOKEN)
   metar.json          latest METAR for Naples Capodichino, LIRN (aviationweather.gov)
+  stats.json          12-month activity, stars, public repos and language mix (GraphQL, needs GH_TOKEN)
   vatsim.json         VATSIM hours, live connection and last session (api/data.vatsim.net)
 
 Usage: GH_TOKEN=... python3 fetch_flight_data.py OUT_DIR
@@ -44,6 +45,32 @@ def contributions():
     weeks = [[d["contributionCount"] for d in w["contributionDays"]] for w in cal["weeks"]]
     days = [d["date"] for w in cal["weeks"] for d in w["contributionDays"]]
     return {"user": USER, "total": cal["totalContributions"], "from": days[0], "to": days[-1], "weeks": weeks}
+
+def stats():
+    """Activity of the last 12 months and the language mix of public, non-fork repositories by code size."""
+    token = os.environ.get("GH_TOKEN")
+    if not token:
+        raise RuntimeError("GH_TOKEN is not set")
+    q = ('query($login:String!){user(login:$login){contributionsCollection{totalCommitContributions '
+         'totalPullRequestContributions totalIssueContributions contributionCalendar{totalContributions}} '
+         'repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC){totalCount nodes{stargazerCount '
+         'languages(first:20,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}}}}')
+    body = json.dumps({"query": q, "variables": {"login": USER}}).encode()
+    res = json.loads(get("https://api.github.com/graphql", body,
+                         {"Authorization": f"bearer {token}", "Content-Type": "application/json"}))
+    u = res["data"]["user"]
+    cc, repos = u["contributionsCollection"], u["repositories"]
+    langs = {}
+    for r in repos["nodes"]:
+        for e in r["languages"]["edges"]:
+            langs[e["node"]["name"]] = langs.get(e["node"]["name"], 0) + e["size"]
+    return {"user": USER, "basis": "bytes",
+            "contributions": cc["contributionCalendar"]["totalContributions"],
+            "commits": cc["totalCommitContributions"], "prs": cc["totalPullRequestContributions"],
+            "issues": cc["totalIssueContributions"],
+            "stars": sum(r["stargazerCount"] for r in repos["nodes"]), "repos": repos["totalCount"],
+            "languages": sorted(([k, v] for k, v in langs.items()), key=lambda kv: -kv[1]),
+            "fetched": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")}
 
 def metar():
     last = None
@@ -92,7 +119,8 @@ def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     out.mkdir(parents=True, exist_ok=True)
     failed = 0
-    for name, fn in (("contributions", contributions), ("metar", metar), ("vatsim", vatsim)):
+    sources = (("contributions", contributions), ("stats", stats), ("metar", metar), ("vatsim", vatsim))
+    for name, fn in sources:
         try:
             data = fn()
             (out / f"{name}.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -100,7 +128,7 @@ def main():
         except Exception as e:
             failed += 1
             print(f"{name}: kept previous data ({type(e).__name__}: {e})", file=sys.stderr)
-    sys.exit(1 if failed == 3 else 0)
+    sys.exit(1 if failed == len(sources) else 0)
 
 if __name__ == "__main__":
     main()

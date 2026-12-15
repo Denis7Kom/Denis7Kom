@@ -1,0 +1,12 @@
+{
+ "user": "Denis7Kom",
+ "basis": "repos",
+ "commits": 1356,
+ "prs": 266,
+ "issues": 67,
+ "stars": 9,
+ "repos": 14,
+ "languages": [["HTML", 5], ["C", 5], ["Java", 1], ["JavaScript", 1], ["CSS", 1]],
+ "fetched": "2026-12-15T23:50Z",
+ "note": "seed from GitHub search; replaced by fetch_flight_data.py on the next run"
+}
