@@ -1,0 +1,16 @@
+{
+ "cid": 1942713,
+ "pilot_hours": 419.8,
+ "atc_hours": 0,
+ "online": null,
+ "last": {
+  "callsign": "AFL320",
+  "type": "pilot",
+  "start": "2026-12-12T18:16:39Z",
+  "end": "2026-12-13T06:13:19Z",
+  "dep": "UUEE",
+  "arr": "VRMM",
+  "aircraft": "B77W"
+ },
+ "fetched": "2026-12-15T20:40Z"
+}

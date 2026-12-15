@@ -34,7 +34,7 @@ T = {
         done="#5BD17A", active="#2FE6D6", learning="#F2B33D", r_note="#E07A50",
         # strip bay
         s_bg="#1A1517", s_title="#F2B33D", s_note="#E07A50", s_strip="#F3EEE3", s_div="#C9BFAE",
-        s_ink="#1B1416", s_lbl="#5E534C", s_shadow="0",
+        s_ink="#1B1416", s_lbl="#5E534C", s_shadow="0", s_live="#1E6B37",
         # radio
         f_frame="#0B0F0E", f_panel="#0B0F0E", f_head="#A8C2B8", f_text="#E6EDF3", f_foot="#93ABA1",
         f_pilot="#2FE6D6", f_atc="#F2B33D", f_live="#E5203A",
@@ -54,7 +54,7 @@ T = {
         done="#1E6B37", active="#0A6F69", learning="#8A4B00", r_note="#A84A26",
         # strip board in daylight
         s_bg="#E7DFD1", s_title="#7A4A00", s_note="#8E3B1C", s_strip="#FFFDF8", s_div="#D8CDBB",
-        s_ink="#1B1416", s_lbl="#5E534C", s_shadow="1",
+        s_ink="#1B1416", s_lbl="#5E534C", s_shadow="1", s_live="#1E6B37",
         # radio: dark instrument in a light bezel
         f_frame="#E7DFD1", f_panel="#101615", f_head="#A8C2B8", f_text="#E6EDF3", f_foot="#93ABA1",
         f_pilot="#2FE6D6", f_atc="#F2B33D", f_live="#E5203A",
@@ -85,7 +85,7 @@ def text_pairs(t):
         p.append((t[k], t["r_bg"], 4.5))
     for k in ("s_title", "s_note"):
         p.append((t[k], t["s_bg"], 4.5))
-    for k in ("s_ink", "s_lbl"):
+    for k in ("s_ink", "s_lbl", "s_live"):
         p.append((t[k], t["s_strip"], 4.5))
     for k in ("f_head", "f_text", "f_foot", "f_pilot", "f_atc"):
         p.append((t[k], t["f_panel"], 4.5))
@@ -247,35 +247,68 @@ def radar(t, theme):
 STRIPS = [  # band, name, role, details  (source: denis-aviation, Dec 2026)
     ("#E5203A", "INFINITE FLT", "IFATC SPECIALIST", "DENISKOM · EXPERT SERVER · TWR + GND · 1250+ H FLOWN"),
     ("#F2B33D", "ATC TRAINING", "VATITA·IFATC·ATCMH", "APP · DEP · CTR IN TRAINING · 7800+ H CONTROLLING"),
-    ("#2F6FC0", "VATSIM", "PILOT · CMEL", "VATRUS + VATSTAR · M2 IR · OCEANIC · 400+ H FLOWN"),
+    ("#2F6FC0", "VATSIM", "PILOT · CMEL", "VATRUS + VATSTAR · M2 IR · OCEANIC · {vatsim_hours} H FLOWN"),
     ("#B4522B", "MSFS 2020", "PILOT", "1830 H · FENIX · PMDG · FBW · ALSO ON IVAO"),
     ("#5BD17A", "LOGBOOK", "VOLANTA", "246 H RECORDED · 53 FLIGHTS · 68 AIRPORTS"),
 ]
 
+MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
+
+def vatsim_status(v):
+    """(live, short text for the strip, sentence for the description) from vatsim.json."""
+    if not v:
+        return False, "", ""
+    on = v.get("online")
+    if on:
+        stamp = v["fetched"][11:16].replace(":", "") + "Z"
+        if on["type"] == "atc":
+            tail = f'{on["callsign"]} {on.get("frequency") or ""}'.strip()
+        else:
+            route = f'{on["dep"]}-{on["arr"]}' if on.get("dep") and on.get("arr") else ""
+            tail = f'{on["callsign"]} {route}'.strip()
+        return True, f"ONLINE {stamp} · {on['callsign']}", f"Online on VATSIM at {stamp} as {tail}."
+    last = v.get("last")
+    if not last:
+        return False, "", ""
+    y, m, d = last["end"][:10].split("-")
+    when = f"{int(d)} {MONTHS[int(m) - 1]}"
+    route = f' {last["dep"]}-{last["arr"]}' if last.get("dep") and last.get("arr") else ""
+    return False, f'LAST {last["callsign"]}{route} {when}', \
+        f'Last VATSIM session: {last["callsign"]}{route.replace("-", " to ")}, {when} {y}.'
+
 def strip_bay(t, theme):
     h, gap, y0 = 50, 10, 58
     rows = []
-    for i, (band, name, role, det) in enumerate(STRIPS):
+    v = load("vatsim")
+    hours = f'{int(v["pilot_hours"])}' if v and v.get("pilot_hours") else "400+"
+    live, status, status_desc = vatsim_status(v)
+    strips = [(b, n, r, d.replace("{vatsim_hours}", hours)) for b, n, r, d in STRIPS]
+    for i, (band, name, role, det) in enumerate(strips):
         y = y0 + i * (h + gap)
         sh = ' filter="url(#sh)"' if t["s_shadow"] == "1" else ""
         rows.append(f'<g class="in" style="animation-delay:{i*.2:.1f}s">'
                     f'<rect x="28" y="{y}" width="844" height="{h}" rx="3" fill="{t["s_strip"]}"{sh}/>'
                     f'<rect x="28" y="{y}" width="10" height="{h}" fill="{band}"/>'
                     f'<line x1="250" y1="{y}" x2="250" y2="{y+h}" stroke="{t["s_div"]}"/><line x1="470" y1="{y}" x2="470" y2="{y+h}" stroke="{t["s_div"]}"/>'
-                    f'<text x="52" y="{y+31}" class="m" font-size="19" font-weight="700" fill="{t["s_ink"]}">{name}</text>'
-                    f'<text x="264" y="{y+21}" class="m" font-size="10" letter-spacing="2" fill="{t["s_lbl"]}">ROLE</text>'
+                    + (f'<text x="52" y="{y+24}" class="m" font-size="19" font-weight="700" fill="{t["s_ink"]}">{name}</text>'
+                       + (marker("active", 57, y + 37, t["s_live"], 4).replace("/>", ' class="pulse"/>') if live else "")
+                       + f'<text x="{68 if live else 52}" y="{y+41}" class="m" font-size="10" fill="{t["s_live"] if live else t["s_lbl"]}">{esc(status)}</text>'
+                       if name == "VATSIM" and status else
+                       f'<text x="52" y="{y+31}" class="m" font-size="19" font-weight="700" fill="{t["s_ink"]}">{name}</text>')
+                    + f'<text x="264" y="{y+21}" class="m" font-size="10" letter-spacing="2" fill="{t["s_lbl"]}">ROLE</text>'
                     f'<text x="264" y="{y+39}" class="m" font-size="12" fill="{t["s_ink"]}">{role}</text>'
                     f'<text x="484" y="{y+21}" class="m" font-size="10" letter-spacing="2" fill="{t["s_lbl"]}">DETAILS</text>'
                     f'<text x="484" y="{y+39}" class="m" font-size="12" fill="{t["s_ink"]}">{det}</text></g>')
     rails = ""
     if theme == "light":  # metal holder rails of a daylight strip board
-        rails = "".join(f'<rect x="20" y="{y0 + i*(h+gap) - 3}" width="860" height="2" fill="#C9BFAE"/>' for i in range(len(STRIPS)))
-    desc = " ".join(f"{n}: {r}; {d.replace(' · ', ', ')}." for _, n, r, d in STRIPS)
+        rails = "".join(f'<rect x="20" y="{y0 + i*(h+gap) - 3}" width="860" height="2" fill="#C9BFAE"/>' for i in range(len(strips)))
+    desc = " ".join(f"{n}: {r}; {d.replace(' · ', ', ')}." for _, n, r, d in strips) + (f" {status_desc}" if status_desc else "")
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="900" height="372" viewBox="0 0 900 372" role="img" aria-labelledby="t d">
 <title id="t">Flight progress strips: where I fly and control</title>
 <desc id="d">{desc}</desc>
 <style>.m{{font-family:{MONO}}} .s{{font-family:{SERIF}}}
  .in{{animation:in .6s cubic-bezier(.2,.8,.2,1) both}} @keyframes in{{from{{transform:translateX(-40px);opacity:0}}to{{transform:none;opacity:1}}}}
+ .pulse{{animation:pulse 1.6s ease-in-out infinite}} @keyframes pulse{{50%{{opacity:.25}}}}
  {REDUCE}</style>
 <defs><filter id="sh" x="-2%" y="-20%" width="104%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".18"/></filter></defs>
 <rect width="900" height="372" rx="16" fill="{t['s_bg']}"/>
