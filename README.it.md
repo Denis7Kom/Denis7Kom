@@ -19,7 +19,7 @@ Studente di Informatica all'Università di Salerno · Napoli · italiano, ingles
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/radar-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/radar-light.svg">
-  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Radar di avvicinamento all'aeroporto di Napoli, pista 05/23. Ogni traccia è un progetto. VS01 VibeShop: concluso, team lead, Java e MySQL. AU02 Appunti Unisa: concluso, regole di sicurezza Firestore. FD03 FantaD: concluso, accesso e PKCE, React Native e Supabase. AV04 denis-aviation: attivo, progetto personale, WebGL e Firebase. SB05 Spring Boot: in studio, in salita.">
+  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Radar di avvicinamento all'aeroporto di Napoli, pista 05/23. Ogni traccia è un progetto. VS01 VibeShop: concluso, team lead, Java e MySQL. AU02 Appunti Unisa: concluso, regole di sicurezza Firestore. FD03 FantaD: concluso, accesso e PKCE, React Native e Supabase. AV04 denis-aviation: attivo, progetto personale, WebGL e Firebase. BN06 BINARIO: concluso, progetto personale, guida ai treni italiani in tre lingue, Three.js. SB05 Spring Boot: in studio, in salita.">
 </picture>
 
 | Nominativo | Progetto | Il mio contributo |
@@ -28,6 +28,7 @@ Studente di Informatica all'Università di Salerno · Napoli · italiano, ingles
 | AU02 | [Appunti Unisa](https://github.com/Culobomb-Labs/Study) | Il sistema di segnalazioni: regole Firestore, limite di invio, test delle regole in CI |
 | FD03 | [FantaD](https://github.com/fonzorandy03/Fanta_D) | Accesso, ruoli, profilo, inviti alle leghe, recupero password con PKCE. Progetto di team |
 | AV04 | [denis-aviation](https://github.com/Denis7Kom/denis-aviation) · [sito](https://denis7kom.github.io/denis-aviation/) | Personale. Aerei 3D in WebGL, Firebase, un Cloudflare Worker per le notifiche Telegram |
+| BN06 | [BINARIO](https://github.com/Denis7Kom/trains_it) · [sito](https://denis7kom.github.io/trains_it/it/) | Personale. Guida ai treni italiani in russo, inglese e italiano, Three.js, controlli in GitHub Actions |
 | SB05 | Spring Boot | In studio |
 
 ## Abilitazioni
