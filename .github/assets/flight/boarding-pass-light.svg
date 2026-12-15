@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300" role="img" aria-labelledby="t d">
+<title id="t">Boarding pass, flight DEN 777, Moscow SVO to Naples NAP</title>
+<desc id="d">Passenger Komarov, Denis. Class: Java and application security. Gate: open to work. Seat: internship or junior role, or freelance. Seat number 7K. A small aircraft flies once along the route from Moscow to Naples.</desc>
+<style>
+ .m{font-family:ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,'Liberation Mono',monospace} .s{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif}
+ .route{stroke-dasharray:4 7;animation:dash 1.2s linear infinite} @keyframes dash{to{stroke-dashoffset:-11}}
+ .gate{animation:gate 1.6s steps(2) infinite} @keyframes gate{50%{opacity:.45}}
+ @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs><clipPath id="c"><rect x="4" y="4" width="892" height="288" rx="16"/></clipPath><filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".18"/></filter>
+<path id="arc" d="M176 128 Q366 34 494 126"/></defs>
+<g filter="url(#sh)"><rect x="4" y="4" width="892" height="288" rx="16" fill="#FBF7F1" stroke="#E2D6C6"/></g>
+<g clip-path="url(#c)">
+ <rect x="4" y="4" width="892" height="6" fill="#C8102E"/>
+ <text x="36" y="44" class="m" font-size="12" letter-spacing="3" fill="#5E534C">BOARDING PASS · CARTA D'IMBARCO</text>
+ <text x="636" y="44" text-anchor="end" class="m" font-size="14" letter-spacing="2" fill="#0A6F69">FLIGHT DEN 777</text>
+ <text x="36" y="168" class="m" font-size="66" font-weight="700" fill="#1B1416">SVO</text>
+ <text x="38" y="194" class="m" font-size="12" letter-spacing="3" fill="#0A6F69">MOSCOW · PRECISION</text>
+ <text x="636" y="168" text-anchor="end" class="m" font-size="66" font-weight="700" fill="#1B1416">NAP</text>
+ <text x="636" y="194" text-anchor="end" class="s" font-style="italic" font-size="16" fill="#A84A26">Napoli · craft</text>
+ <use href="#arc" fill="none" stroke="#5E534C" stroke-width="2" class="route"/>
+ <path fill="#C8102E" d="M0-4 L14 0 L0 4 L3 0Z M2-1 L-6-9 L-2-9 L8-1Z M2 1 L-6 9 L-2 9 L8 1Z">
+  <animateMotion dur="6s" repeatCount="1" fill="freeze" rotate="auto"><mpath href="#arc"/></animateMotion>
+ </path>
+ <line x1="36" y1="222" x2="636" y2="222" stroke="#E2D6C6"/>
+ <g class="m" font-size="10" letter-spacing="2" fill="#5E534C">
+  <text x="36" y="244">PASSENGER</text><text x="200" y="244">CLASS</text><text x="350" y="244">GATE</text><text x="500" y="244">SEAT</text>
+ </g>
+ <g class="m" font-size="14" fill="#1B1416">
+  <text x="36" y="266">KOMAROV / DENIS</text><text x="200" y="266">JAVA · APPSEC</text>
+  <text x="350" y="266" fill="#0A6F69" class="gate">OPEN TO WORK</text><text x="500" y="266">INTERN · JUNIOR</text>
+ </g>
+ <text x="500" y="284" class="m" font-size="11" fill="#5E534C">or FREELANCE</text>
+ <line x1="668" y1="4" x2="668" y2="296" stroke="#5E534C" stroke-dasharray="3 6"/>
+ <rect x="672" y="4" width="228" height="292" fill="#EFE3D3"/>
+ <rect x="672" y="4" width="228" height="6" fill="#A84A26"/>
+ <text x="694" y="44" class="s" font-style="italic" font-size="15" fill="#A84A26">Carta d'imbarco</text>
+ <text x="694" y="92" class="s" font-size="34" fill="#1B1416">DEN 777</text>
+ <g class="m" font-size="10" letter-spacing="2" fill="#5E534C"><text x="694" y="126">TO</text><text x="800" y="126">SEAT</text></g>
+ <g class="s" font-size="24" fill="#1B1416"><text x="694" y="154">NAP</text><text x="800" y="154">7K</text></g>
+ <text x="694" y="186" class="m" font-size="11" fill="#5E534C">github.com/Denis7Kom</text>
+ <g fill="#1B1416"><rect x="694" y="206" width="3" height="54"/><rect x="698" y="206" width="1" height="54"/><rect x="700" y="206" width="2" height="54"/><rect x="704" y="206" width="1" height="54"/><rect x="707" y="206" width="3" height="54"/><rect x="711" y="206" width="1" height="54"/><rect x="713" y="206" width="1" height="54"/><rect x="716" y="206" width="2" height="54"/><rect x="720" y="206" width="1" height="54"/><rect x="723" y="206" width="3" height="54"/><rect x="727" y="206" width="1" height="54"/><rect x="729" y="206" width="2" height="54"/><rect x="733" y="206" width="1" height="54"/><rect x="736" y="206" width="3" height="54"/><rect x="740" y="206" width="1" height="54"/><rect x="742" y="206" width="1" height="54"/><rect x="745" y="206" width="2" height="54"/><rect x="749" y="206" width="1" height="54"/><rect x="752" y="206" width="3" height="54"/><rect x="756" y="206" width="1" height="54"/><rect x="758" y="206" width="2" height="54"/><rect x="762" y="206" width="1" height="54"/><rect x="765" y="206" width="3" height="54"/><rect x="769" y="206" width="1" height="54"/><rect x="771" y="206" width="1" height="54"/><rect x="774" y="206" width="2" height="54"/><rect x="778" y="206" width="1" height="54"/></g>
+</g></svg>

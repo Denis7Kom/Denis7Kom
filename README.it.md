@@ -1,113 +1,84 @@
-<img src="./.github/assets/cinema/dk-banner.svg" width="880" alt="Monogramma DK tra fasce luminose rosse su fondo nero">
+<!-- Grafica: .github/assets/flight/*.svg, generata da .github/scripts/profile_art.py (tema scuro e chiaro, contrasto WCAG AA). -->
 
-# Denis Komarov
-Studio Informatica (L-31) all’Università degli Studi di Salerno e mi occupo di sviluppo web in Java.  
-Napoli, Italia · **Disponibile** per stage, posizioni junior e progetti freelance.  
-[Telegram @dionigi](https://t.me/dionigi) · [Read in English](./README.md)  
-Ho ideato e guidato [VibeShop](https://github.com/Denis7Kom/website-turbo-layout), un progetto universitario dedicato alla musica dal vivo e al merchandising.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/boarding-pass-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/boarding-pass-light.svg">
+  <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Carta d'imbarco, volo DEN 777 da Mosca (SVO) a Napoli (NAP). Passeggero: Komarov, Denis. Classe: Java e sicurezza delle applicazioni. Gate: disponibile. Posto: stage, ruolo junior o freelance.">
+</picture>
 
-## Progetti in evidenza
+# Precisione di Mosca. Mestiere di Napoli.
 
-### VibeShop
+Controllo **Tower e Ground** sull'Expert Server di Infinite Flight come specialista IFATC **DENISKOM** e volo su VATSIM. Lì ho imparato a lavorare per procedure: briefing, controllo, collazione, verifica. Scrivo codice allo stesso modo.
 
-**Responsabile del gruppo.** Ho ideato il progetto e l’ho coordinato dall’inizio alla fine. Ho suddiviso le responsabilità, assegnato i compiti e rivisto il lavoro svolto. Ho lavorato con Ivan Perruolo e Giulio Alessandro Peluso.
+Nessun servizio vendeva nello stesso carrello il biglietto del concerto e il disco dell'artista. Ho visto il vuoto, ho formato un team e abbiamo realizzato **[VibeShop](https://github.com/Denis7Kom/website-turbo-layout)**.
 
-Abbiamo realizzato un’app per scoprire concerti e acquistare merchandising, con catalogo, carrello e procedura d’acquisto. **Tecnologie** · Java, JSP, Servlet, DAO, SQL e MySQL.
+Studente di Informatica all'Università di Salerno · Napoli · italiano, inglese, russo
 
-[Repository](https://github.com/Denis7Kom/website-turbo-layout) · [Codice Java](https://github.com/Denis7Kom/website-turbo-layout/tree/main/VibeShop/src/main/java) · [Schema SQL](https://github.com/Denis7Kom/website-turbo-layout/blob/main/VibeShop/db/VIBESHOP_FINAL.sql)
+## Traffico
 
-**Percorso di una richiesta** · Una Servlet riceve la richiesta dal browser, il DAO interroga MySQL e la pagina JSP mostra il risultato.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/radar-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/radar-light.svg">
+  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Radar di avvicinamento all'aeroporto di Napoli, pista 05/23. Ogni traccia è un progetto. VS01 VibeShop: concluso, team lead, Java e MySQL. AU02 Appunti Unisa: concluso, regole di sicurezza Firestore. FD03 FantaD: concluso, accesso e PKCE, React Native e Supabase. AV04 denis-aviation: attivo, progetto personale, WebGL e Firebase. SB05 Spring Boot: in studio, in salita.">
+</picture>
 
-### denis-aviation
+| Nominativo | Progetto | Il mio contributo |
+|---|---|---|
+| VS01 | [VibeShop](https://github.com/Denis7Kom/website-turbo-layout) | Idea e guida del team. Java, JSP, Servlet, MySQL |
+| AU02 | [Appunti Unisa](https://github.com/Culobomb-Labs/Study) | Il sistema di segnalazioni: regole Firestore, limite di invio, test delle regole in CI |
+| FD03 | [FantaD](https://github.com/fonzorandy03/Fanta_D) | Accesso, ruoli, profilo, inviti alle leghe, recupero password con PKCE. Progetto di team |
+| AV04 | [denis-aviation](https://github.com/Denis7Kom/denis-aviation) · [sito](https://denis7kom.github.io/denis-aviation/) | Personale. Aerei 3D in WebGL, Firebase, un Cloudflare Worker per le notifiche Telegram |
+| SB05 | Spring Boot | In studio |
 
-Un sito interattivo sull’aviazione con una rete di voli, un registro dei voli e una demo locale di controllo del traffico aereo.
+## Checklist pre-volo
 
-[Visita il sito](https://denis7kom.github.io/denis-aviation/) · [Guarda il codice](https://github.com/Denis7Kom/denis-aviation)
+Ogni voce rimanda al codice in cui l'ho applicata.
 
-## Sicurezza
+- [x] Gli input passano da **query parametrizzate** → [VibeShop `UserDAO`](https://github.com/Denis7Kom/website-turbo-layout/blob/main/VibeShop/src/main/java/model/dao/UserDAO.java)
+- [x] Sessione e accesso admin sono **controllati da filtri** → [filtri di VibeShop](https://github.com/Denis7Kom/website-turbo-layout/tree/main/VibeShop/src/main/java/filter)
+- [x] I limiti valgono **sul server, non nella pagina**: 5 segnalazioni ogni 12 ore → [`firestore.rules`](https://github.com/Culobomb-Labs/Study/blob/main/firestore.rules)
+- [x] Le regole di sicurezza sono **testate in CI** → [`test-report-rules.mjs`](https://github.com/Culobomb-Labs/Study/blob/main/.github/scripts/test-report-rules.mjs)
+- [x] Il recupero password **verifica il token** prima di cambiare qualcosa (PKCE) → [recupero in FantaD](https://github.com/fonzorandy03/Fanta_D/blob/main/app/src/account/dao/recuperoCredenzialiDao.ts)
+- [x] Le schermate sono **separate per ruolo** → [route di FantaD](https://github.com/fonzorandy03/Fanta_D/blob/main/app/src/components/accesso-routes.tsx)
 
-Sto studiando l’OWASP Top 10, in particolare la SQL injection. Nel codice sviluppato dal gruppo di VibeShop si vedono una [query parametrizzata](https://github.com/Denis7Kom/website-turbo-layout/blob/main/VibeShop/src/main/java/model/dao/UserDAO.java) e i [filtri che controllano la sessione e il ruolo di amministratore](https://github.com/Denis7Kom/website-turbo-layout/tree/main/VibeShop/src/main/java/filter).
+## Strip di volo
 
-Ho approfondito anche la sicurezza dei dispositivi studiando il [progetto di miilv su Yandex Station](https://github.com/miilv/ya-station-root-shell) e la [ricerca di Ilia Ershov su Station Lite](https://github.com/ilia-ershov/yandex-station-lite-research).
-
-Quando rivedo un problema, cerco di capirlo, di schematizzarlo e poi di verificare e migliorare la soluzione che ho implementato.
-
-## Strumenti
-
-- **Usati nei progetti** · Java, JSP, Servlet, SQL, MySQL, HTML, CSS, JavaScript, Git e GitHub.
-- **In studio** · Sicurezza delle applicazioni web, OWASP Top 10 e SQL injection.
-
-**Linguaggi, piattaforme e strumenti**
-
-<div>
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/java/java-original-wordmark.svg" title="Java" alt="Java" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/css3/css3-plain-wordmark.svg" title="CSS" alt="CSS" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/html5/html5-original.svg" title="HTML" alt="HTML" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/javascript/javascript-original.svg" title="JavaScript" alt="JavaScript" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/firebase/firebase-plain-wordmark.svg" title="Firebase" alt="Firebase" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/mysql/mysql-original-wordmark.svg" title="MySQL" alt="MySQL" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/git/git-original-wordmark.svg" title="Git" alt="Git" width="40" height="40">&nbsp;
-</div>
-
-**Da approfondire**
-
-<div>
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/react/react-original-wordmark.svg" title="React" alt="React" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/spring/spring-original-wordmark.svg" title="Spring" alt="Spring" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/materialui/materialui-original.svg" title="Material UI" alt="Material UI" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/flutter/flutter-original.svg" title="Flutter" alt="Flutter" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/redux/redux-original.svg" title="Redux" alt="Redux" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/gatsby/gatsby-original.svg" title="Gatsby" alt="Gatsby" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/nodejs/nodejs-original-wordmark.svg" title="Node.js" alt="Node.js" width="40" height="40">&nbsp;
-  <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/amazonwebservices/amazonwebservices-original.svg" title="AWS" alt="AWS" width="40" height="40">&nbsp;
-</div>
-
-## Attività su GitHub
-
-<p>
-  <img src="https://github-readme-stats.vercel.app/api?username=Denis7Kom&amp;show_icons=true&amp;hide_rank=true&amp;bg_color=141218&amp;title_color=ff758b&amp;text_color=faedf1&amp;icon_color=ff758b&amp;hide_border=true&amp;disable_animations=true" alt="GitHub Stats Card" width="410">
-  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=Denis7Kom&amp;layout=compact&amp;langs_count=6&amp;bg_color=141218&amp;title_color=ff758b&amp;text_color=faedf1&amp;icon_color=ff758b&amp;hide_border=true&amp;disable_animations=true" alt="Linguaggi più usati nei repository pubblici" width="310">
-</p>
-
-La scheda dei linguaggi descrive il codice dei repository pubblici.
-
-### GitHub Trophy
-
-<img src="https://github-trophies.vercel.app/?username=Denis7Kom&amp;theme=darkhub&amp;column=4&amp;margin-w=6&amp;no-frame=true&amp;title=Commits,PullRequest,Issues,Repositories" alt="GitHub Trophy · Commits, Pull Requests, Issues, Repositories" width="580">
-
-### GitHub Skyline 3D
-
-<img src="./.github/assets/cinema/skyline.svg" width="880" alt="Vista isometrica del calendario pubblico dei contributi. Le colonne più alte indicano attività più intensa.">
-
-[Calendario dei contributi](https://github.com/Denis7Kom#year-list-container) · [Modello 3D interattivo](./.github/assets/cinema/skyline.stl) · [GitHub Skyline CLI](https://github.com/github/gh-skyline)
-
-### Registro dei progetti
-
-<img src="./.github/assets/project-log-it.svg" width="880" alt="Linguaggi prevalenti nei due progetti e versioni pubblicate. I dati originali sono collegati qui sotto.">
-
-La quota indica la percentuale di byte di codice rilevati da GitHub nel singolo repository. Aggiornamento settimanale.
-
-Linguaggi · [VibeShop](https://api.github.com/repos/Denis7Kom/website-turbo-layout/languages) · [denis-aviation](https://api.github.com/repos/Denis7Kom/denis-aviation/languages)  
-Note di rilascio · [denis-aviation](https://github.com/Denis7Kom/denis-aviation/releases/latest) · [denis-komarov](https://github.com/Denis7Kom/denis-komarov/releases/latest)
-
-## Beyond the Code
-
-Mi occupo anche di fotografia, riprese con il drone e scrittura. L’aviazione è uno dei miei interessi principali.  
-[Apri il portfolio](https://denis7kom.github.io/Denis-Komarov-PH/)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/strips-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/strips-light.svg">
+  <img src="./.github/assets/flight/strips-light.svg" width="900" alt="Strip di progresso del volo, riportate nel testo qui sotto.">
+</picture>
 
 <details>
-<summary>Fotografia, riprese con il drone, libri e illustrazioni aeronautiche</summary>
+<summary>Versione testuale delle strip</summary>
 
-- [Portfolio fotografico e riprese con il drone](https://denis7kom.github.io/Denis-Komarov-PH/)
-- [Fotografie su Shutterstock](https://www.shutterstock.com/g/Denis+Komarov%20PH?rid=259170704)
-- [Libri su Amazon](https://www.amazon.it/stores/Denis-Komarov/author/B0CCSK74QC)
+- **Infinite Flight:** specialista IFATC DENISKOM, Expert Server, Tower e Ground, oltre 1250 ore di volo.
+- **Formazione ATC:** VATITA, IFATC e ATCMH. Approach, Departure e Center in formazione. Oltre 7800 ore di controllo.
+- **VATSIM:** pilota, CMEL con VATRUS e VATSTAR, abilitazione strumentale M2, formazione oceanica, oltre 400 ore.
+- **MSFS 2020:** 1830 ore. Fenix, PMDG, FBW. Anche su IVAO.
+- **Diario di volo (Volanta):** 246 ore registrate, 53 voli, 68 aeroporti.
 
+Di più su [denis-aviation](https://denis7kom.github.io/denis-aviation/#atc).
 </details>
 
-## Contatti
+## Autorizzazione
 
-Se cerchi un tirocinante, una figura junior o un collaboratore freelance, [scrivimi su Telegram](https://t.me/dionigi) indicando il ruolo o raccontandomi brevemente il progetto.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/radio-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/radio-light.svg">
+  <img src="./.github/assets/flight/radio-light.svg" width="900" alt="Comunicazione radio con Fiumicino Delivery, trascritta qui sotto.">
+</picture>
 
-### Citazione del giorno
+<details>
+<summary>Trascrizione</summary>
 
-<img src="https://quotes-github-readme.vercel.app/api?type=horizontal&amp;theme=dark" alt="Citazione da GitHub Readme Quotes" width="600">
+**DEN777:** Fiumicino Delivery, DEN777, request IFR clearance to Junior Developer.<br>
+**DEL:** DEN777, cleared to Junior Developer via INTERN 1A departure, climb flight level 350, squawk 4721.<br>
+**DEN777:** Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN777.
+
+<sub>La fraseologia aeronautica è in inglese, come in volo.</sub>
+</details>
+
+**Gate aperto:** stage in Italia, freelance e ruoli internazionali. [Scrivimi su Telegram](https://t.me/dionigi) con il ruolo in due righe.
+
+<sub>[Read in English](./README.md) · [Portfolio](https://denis7kom.github.io/denis-komarov/) · [Riprese con drone e foto](https://denis7kom.github.io/Denis-Komarov-PH/) · Le animazioni si fermano se il sistema chiede di ridurre il movimento.</sub>
