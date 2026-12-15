@@ -40,6 +40,8 @@ Computer Science student at the University of Salerno · Naples · Italian, Engl
 
 My focus: secure development of apps and websites, and building security systems. Proof for every security item is in the checklist below.
 
+<sub>Where it is in code: [VibeShop](https://github.com/Denis7Kom/website-turbo-layout) (Java, JSP, MySQL, filters) · [FantaD](https://github.com/fonzorandy03/Fanta_D) (TypeScript, React Native, Supabase, PKCE) · [Appunti Unisa](https://github.com/Culobomb-Labs/Study) (Firebase, Firestore rules, tests in Actions) · [denis-aviation](https://github.com/Denis7Kom/denis-aviation) (JS, WebGL)</sub>
+
 ## Pre-flight checklist
 
 Every item links to code where I did it.
