@@ -43,7 +43,7 @@ MOBILE_MIN = FS["sm"]                                     # smallest type in the
 #   naples = soft arrival: fast start, long calm finish (easeOutQuart), like a wave on the shore
 EASE = dict(moscow="linear", tick="steps(2)", naples="cubic-bezier(.25,1,.5,1)",
             snap="cubic-bezier(.34,1.56,.64,1)")           # easeOutBack: a 2-3 px overshoot, a strip clicking into its holder
-DUR = dict(ratings=1.0, ratings_step=.3, reveal=.6, stagger=.2, blink=.5, flap=.5, flap_step=.05, roll=.9, roll_step=.06, snap=.5, snap_step=.08)  # seconds
+DUR = dict(reveal=.6, stagger=.2, blink=.5, flap=.5, flap_step=.05, roll=.9, roll_step=.06, snap=.5, snap_step=.08)  # seconds
 # motion budget, checked on every build:
 #   * appear once, then rest: only the cards in LOOP_CARDS may loop, and each with one rhythm
 #   * a CSS reveal ends by REVEAL_END; a SMIL story (plane, climb-out, typed radio) plays once, by STORY_END
@@ -193,7 +193,6 @@ def replay(cls, dur, ease, frm, phase=0.0, to="transform:none"):
     return (f".{cls}{{animation:{cls} {REPLAY:.0f}s linear infinite both}} "
             f"@keyframes {cls}{{{rest}{start}{{{frm};animation-timing-function:{ease}}}{b:.2f}%,100%{{{to}}}}} ")
 
-SLIDE = replay("in", DUR["ratings"], EASE["naples"], "transform:translateX(-24px)", PHASE["ratings"])  # moves only: never hidden
 
 def reel(x, y, s, fs, fill, kind, delay=0.0, step=0.0, anchor=None, weight=None, cls="m", was=None):
     """Characters on reels, clipped to one line: a split-flap board (kind="flap", Moscow: hard steps)
@@ -566,9 +565,10 @@ def ratings(t, theme, mobile=False):
             lines = chips_layout(chips, x_chips, W - x0 - 14, fs)
             top = 12
             h = max(66, 2 * top + len(lines) * chip_h + (len(lines) - 1) * 8)
-        g = [f'<g class="in" style="animation-delay:{i * DUR["ratings_step"]:.1f}s">',   # slow, calm rows: all done before strips
+        opener, band_attr, extra_fx = fx(RATING_MOTION.get(label, ""), f"r{i}", x0, y, W - 2 * x0, h, col)
+        g = [opener,
              f'<rect x="{x0}" y="{y}" width="{W-2*x0}" height="{h}" rx="{RAD["inner"]}" fill="{t["s_strip"]}"{sh}/>',
-             f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{col}"/>',
+             f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{col}"{band_attr}/>',
              marker(kind, x0 + 30, y + 22, PAPER[kind], 5),
              tx(x0 + 46, y + 28, label, "md", t["s_ink"], weight=700),
              tx(x0 + 24, y + 48, sub, "sm" if mobile else "xs", t["s_lbl"], ls="label")]
@@ -579,7 +579,7 @@ def ratings(t, theme, mobile=False):
             for c, cx, w in line:
                 g.append(f'<rect x="{cx:.1f}" y="{cy}" width="{w:.1f}" height="{chip_h}" rx="{RAD["inner"]}" fill="none" stroke="{col}" stroke-width="1.4"/>'
                          + tx(cx + 10, cy + chip_h / 2 + 5, c, fs, t["s_ink"]))
-        g.append('</g>')
+        g.append(extra_fx + '</g>')
         rows.append("".join(g)); y += h + 10
     if mobile:
         foot_lines = wrap(FOCUS, 44)
@@ -595,7 +595,7 @@ def ratings(t, theme, mobile=False):
     desc = " ".join(f"{l.title()} ({s.lower()}): {', '.join(c.title() for c in ch)}." for _, _, l, s, ch in RATINGS)
     return doc(W, H, "Type ratings: what I am cleared for and what I am training for", desc,
                f'<defs>{SHADOW}</defs><rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["s_bg"]}"/>{head}{leg}{"".join(rows)}{foot}',
-               SLIDE)
+               fx_css({"fill": PHASE["ratings"], "beacon": PHASE["ratings"] + .45, "trace": PHASE["ratings"] + .9, "glint": PHASE["ratings"] + 1.35}))
 
 # =============================================================== strip bay
 STRIPS = [  # band, name, role, details  (source: denis-aviation, Dec 2026)
@@ -645,16 +645,46 @@ def cycle(cls, keys, ease=None):
     frames.append(f"{pct(keys[-1][0])},100%{{{keys[-1][1]}}}")
     return f".{cls}{{animation:{cls} {REPLAY:.0f}s linear infinite both}} @keyframes {cls}{{{''.join(frames)}}} "
 
+def fx(kind, uid, x0, y, w, h, col):
+    """Markup for one row's motion kind: (opening <g>, attributes for the colour band, extra elements)."""
+    opener = '<g class="cock">' if kind == "cock" else "<g>"
+    band = (f' class="{kind}"' if kind in ("beacon", "fill") else "") + (
+        f' style="transform-origin:{x0}px {y + h}px"' if kind == "fill" else "")
+    extra = ""
+    if kind == "trace":     # a line runs along the row's foot, then fades
+        extra = (f'<line class="trace" x1="{x0 + 10}" y1="{y + h - 2}" x2="{x0 + w}" y2="{y + h - 2}" '
+                 f'stroke="{col}" stroke-width="3" stroke-dasharray="{w}" stroke-dashoffset="{w}" style="--l:{w}px"/>')
+    if kind == "glint":     # light slides across the row like sun over cockpit glass
+        extra = (f'<clipPath id="gl{uid}"><rect x="{x0}" y="{y}" width="{w}" height="{h}" rx="{RAD["inner"]}"/></clipPath>'
+                 f'<g clip-path="url(#gl{uid})"><rect class="glint" x="{x0 - 70}" y="{y}" width="46" height="{h}" '
+                 f'fill="{col}" opacity=".22" transform="skewX(-18)" style="transform-origin:{x0}px {y}px;--w:{w + 140}px"/></g>')
+    return opener, band, extra
+
+def fx_css(starts):
+    """One CSS cycle per motion kind, each starting at its second of the REPLAY cycle."""
+    out = ""
+    for kind, t in starts.items():
+        out += {
+            "beacon": lambda: cycle("beacon", [(t, "opacity:1"), (t + .15, "opacity:.2"), (t + .3, "opacity:1"),
+                                               (t + .45, "opacity:.2"), (t + .6, "opacity:1")], EASE["tick"]),
+            "trace": lambda: cycle("trace", [(t, "stroke-dashoffset:var(--l);opacity:1"), (t + .55, "stroke-dashoffset:0;opacity:1"),
+                                             (t + .9, "stroke-dashoffset:0;opacity:0")]),
+            "cock": lambda: cycle("cock", [(t, "transform:none"), (t + .3, "transform:translateX(18px)"),
+                                           (t + .9, "transform:translateX(18px)"), (t + 1.25, "transform:none")]),
+            "glint": lambda: cycle("glint", [(t, "transform:skewX(-18deg)"), (t + .65, "transform:translateX(var(--w)) skewX(-18deg)")]),
+            "fill": lambda: cycle("fill", [(t - .01, "transform:none"), (t, "transform:scaleY(.15)"), (t + .6, "transform:none")]),
+        }[kind]()
+    return out
+
 def strip_motion_css():
     t0 = PHASE["strips"]
-    return (cycle("beacon", [(t0, "opacity:1"), (t0 + .15, "opacity:.2"), (t0 + .3, "opacity:1"),
-                             (t0 + .45, "opacity:.2"), (t0 + .6, "opacity:1")], EASE["tick"])
-            + cycle("trace", [(t0 + .45, "stroke-dashoffset:var(--l);opacity:1"), (t0 + 1.0, "stroke-dashoffset:0;opacity:1"),
-                              (t0 + 1.35, "stroke-dashoffset:0;opacity:0")])
-            + cycle("cock", [(t0 + .9, "transform:none"), (t0 + 1.2, "transform:translateX(18px)"),
-                             (t0 + 1.8, "transform:translateX(18px)"), (t0 + 2.15, "transform:none")])
-            + cycle("glint", [(t0 + 1.35, "transform:skewX(-18deg)"), (t0 + 2.0, "transform:translateX(var(--w)) skewX(-18deg)")])
-            + cycle("fill", [(t0 + 1.79, "transform:none"), (t0 + 1.8, "transform:scaleY(.15)"), (t0 + 2.4, "transform:none")]))
+    return fx_css({"beacon": t0, "trace": t0 + .45, "cock": t0 + .9, "glint": t0 + 1.35, "fill": t0 + 1.8})
+
+# Type ratings get the same language, one kind per row, chosen by meaning; done before the strips slot.
+RATING_MOTION = {"RATED": "fill",          # proven: the band fills up
+                 "SECURITY": "beacon",     # security: the band flashes like a warning light
+                 "NETWORKS": "trace",      # networks: a link runs along the row
+                 "IN TRAINING": "glint"}   # next ratings: light moves across what is coming
 
 def strip_bay(t, theme, mobile=False):
     W = NARROW if mobile else WIDE
@@ -677,11 +707,10 @@ def strip_bay(t, theme, mobile=False):
             rails.append(f'<rect x="{x0-8}" y="{y-3}" width="{W-2*x0+16}" height="2" fill="{t["rail"]}"/>')
         kind = STRIP_MOTION.get(name, "")
         sw = W - 2 * x0
-        band_cls = f' class="{kind}"' if kind in ("beacon", "fill") else ""
-        band_org = f' style="transform-origin:{x0}px {y + h}px"' if kind == "fill" else ""
-        g = [f'<g class="cock">' if kind == "cock" else "<g>",
+        opener, band_attr, extra_fx = fx(kind, f"s{i}", x0, y, sw, h, PAPER[band])
+        g = [opener,
              f'<rect x="{x0}" y="{y}" width="{sw}" height="{h}" rx="{RAD["inner"]}" fill="{t["s_strip"]}"{sh}/>',
-             f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{PAPER[band]}"{band_cls}{band_org}/>',
+             f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{PAPER[band]}"{band_attr}/>',
              tx(x0 + 24, y + 30, name, "lg", t["s_ink"], weight=700),
              tx(x0 + 24, y + 51, role, "sm", t["s_lbl"])]
         live_col = t["s_live"] if live else t["s_lbl"]
@@ -697,15 +726,7 @@ def strip_bay(t, theme, mobile=False):
             if extra:
                 g.append((marker("active", 321, y + 46, t["s_live"], 4).replace("/>", ' class="pulse"/>') if live else "")
                          + tx(332 if live else 316, y + 51, extra, "xs", live_col))
-        if kind == "trace":     # in training: a line runs along the strip's foot, then fades
-            g.append(f'<line class="trace" x1="{x0 + 10}" y1="{y + h - 2}" x2="{x0 + sw}" y2="{y + h - 2}" '
-                     f'stroke="{PAPER[band]}" stroke-width="3" stroke-dasharray="{sw}" stroke-dashoffset="{sw}" style="--l:{sw}px"/>')
-        if kind == "glint":     # sim pilot: light slides across the strip like sun over cockpit glass
-            g.append(f'<clipPath id="gl{i}"><rect x="{x0}" y="{y}" width="{sw}" height="{h}" rx="{RAD["inner"]}"/></clipPath>'
-                     f'<g clip-path="url(#gl{i})"><rect class="glint" x="{x0 - 70}" y="{y}" width="46" height="{h}" '
-                     f'fill="{PAPER[band]}" opacity=".22" transform="skewX(-18)" '
-                     f'style="transform-origin:{x0}px {y}px;--w:{sw + 140}px"/></g>')
-        g.append("</g>")
+        g.append(extra_fx + "</g>")
         rows.append("".join(g)); y += h + 10
     H = y + 14
     if mobile:
