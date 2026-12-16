@@ -1,70 +1,93 @@
 #!/usr/bin/env python3
-"""Profile artwork for Denis7Kom: boarding pass, approach radar, ATC strip bay, a clearance radio exchange
-and the contribution skyline restyled to match.
+"""Profile artwork for Denis7Kom: boarding pass, approach radar, type ratings, ATC strip bay,
+a clearance radio exchange, live METAR, logbook (stats and languages), ATIS quote and the
+contribution skyline.
 
-Every image is generated in two designed themes (not an inversion):
-  dark  - night cockpit / radar room
-  light - paper: ticket, aeronautical chart, strip board in daylight
-Accessibility: <title>/<desc> carry the full content, CSS motion stops on
-prefers-reduced-motion, SMIL motion plays once and freezes, status uses shape
-as well as colour, and text colours are checked against WCAG contrast.
+Design system
+  * Every image comes in two designed themes (dark: night cockpit, light: paper and charts)
+    and two layouts: wide (900 px, desktop) and mobile (440 px, stacked, larger relative type).
+  * All values come from the tokens below: type scale FS, letter spacing LS, radii RAD and the
+    colour themes T. Nothing outside the tokens may use a raw colour or size.
+  * One status language everywhere: square = done, diamond = active, triangle = learning.
+  * Accessibility: <title>/<desc> carry the full content, CSS motion stops on
+    prefers-reduced-motion, reveal animations never hide content in the first frame, SMIL motion
+    plays once and freezes, and every text and graphic colour is checked against WCAG
+    (4.5:1 for text, 3:1 for meaningful graphics).
 
 Usage: python3 profile_art.py OUT_DIR
 """
 import json
 import math
+import xml.etree.ElementTree as ET
 import re
 import sys
+from datetime import date, datetime, timezone
 from pathlib import Path
 
+# ================================================================== tokens
 MONO = "ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,'Liberation Mono',monospace"
 SERIF = "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif"
 REDUCE = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
 
-# ------------------------------------------------------------------ themes
+FS = dict(xs=13, sm=14, md=16, lg=22, xl=34, hero=66)   # type scale; xs is the floor on wide
+LS = dict(label=2, title=3)                               # letter spacing: field labels, panel titles
+RAD = dict(panel=16, inner=4)                             # panels; strips, chips, inner bezels
+WIDE, NARROW = 900, 440                                   # layouts: desktop, phone
+MOBILE_MIN = FS["sm"]                                     # smallest type in the mobile layout
+
+def adv(fs):
+    """Advance width of one monospace character."""
+    return fs * .6
+
 T = {
     "dark": dict(
         bg="#0E0B0C", ink="#F4ECE2", muted="#A99D93", neon="#2FE6D6", red="#E5203A",
-        terra="#E07A50", rule="#2A2224",
+        terra="#E07A50", rule="#2A2224", edge="#2A2224",
         stub="#ECE6DC", stub_ink="#1B1416", stub_muted="#5E534C", stub_accent="#A84A26",
         # radar room
         r_bg="#0B0F0E", r_glass="#06140F", r_ring="#1F4B3F", r_spoke="#14332B", r_lbl="#79B09C",
-        r_title="#5BFFC8", r_text="#D2DED8", r_sub="#93ABA1", r_rwy="#E6EDF3",
-        sweep="#5BFFC8", sweep_op=".35",
-        done="#5BD17A", active="#2FE6D6", learning="#F2B33D", r_note="#E07A50",
-        # strip bay
+        r_title="#2FE6D6", r_text="#D2DED8", r_sub="#93ABA1", r_rwy="#E6EDF3",
+        sweep="#2FE6D6", sweep_op=".30", r_note="#E07A50",
+        # status on glass and screens
+        done="#5BD17A", active="#2FE6D6", learning="#F2B33D",
+        # strip bay and ratings: paper strips on a dark board
         s_bg="#1A1517", s_title="#F2B33D", s_note="#E07A50", s_strip="#F3EEE3", s_div="#C9BFAE",
-        s_ink="#1B1416", s_lbl="#5E534C", s_shadow="0", s_live="#1E6B37",
-        # radio
+        s_ink="#1B1416", s_lbl="#5E534C", s_shadow="0", s_live="#1E6B37", rail="#2A2224",
+        # radio and METAR instruments
         f_frame="#0B0F0E", f_panel="#0B0F0E", f_head="#A8C2B8", f_text="#E6EDF3", f_foot="#93ABA1",
         f_pilot="#2FE6D6", f_atc="#F2B33D", f_live="#E5203A",
-        # third-party widgets in the README (stats, languages, quote) and the skyline
-        w_bg="#0E0B0C", w_title="#F2B33D", w_text="#F4ECE2", w_icon="#2FE6D6", w_border="#2A2224",
+        # skyline
         k_floor=("#1A1517", "#211A1C", "#2A2224"),
         k_cols=("#5A1019", "#741522", "#A81B2E", "#8C1A2A", "#D0263D", "#D82A40", "#FF5A6E"),
+        # language mix on the logbook (graphics on bg)
+        lang=("#2FE6D6", "#F2B33D", "#FF5A6E", "#7DB4FF", "#5BD17A", "#A99D93"),
     ),
     "light": dict(
         bg="#FBF7F1", ink="#1B1416", muted="#5E534C", neon="#0A6F69", red="#C8102E",
-        terra="#A84A26", rule="#E2D6C6",
+        terra="#A84A26", rule="#E2D6C6", edge="#D8CDBB",
         stub="#EFE3D3", stub_ink="#1B1416", stub_muted="#5E534C", stub_accent="#A84A26",
         # aeronautical chart
         r_bg="#F6F1E6", r_glass="#FFFDF7", r_ring="#9DB5AC", r_spoke="#D7E1DC", r_lbl="#3F5F55",
         r_title="#0A6F69", r_text="#1B2A25", r_sub="#3F5F55", r_rwy="#1B1416",
-        sweep="#0A6F69", sweep_op=".14",
-        done="#1E6B37", active="#0A6F69", learning="#8A4B00", r_note="#A84A26",
+        sweep="#0A6F69", sweep_op=".14", r_note="#A84A26",
+        done="#1E6B37", active="#0A6F69", learning="#8A4B00",
         # strip board in daylight
         s_bg="#E7DFD1", s_title="#7A4A00", s_note="#8E3B1C", s_strip="#FFFDF8", s_div="#D8CDBB",
-        s_ink="#1B1416", s_lbl="#5E534C", s_shadow="1", s_live="#1E6B37",
-        # radio: dark instrument in a light bezel
+        s_ink="#1B1416", s_lbl="#5E534C", s_shadow="1", s_live="#1E6B37", rail="#C9BFAE",
+        # radio and METAR: dark instruments in a light bezel
         f_frame="#E7DFD1", f_panel="#101615", f_head="#A8C2B8", f_text="#E6EDF3", f_foot="#93ABA1",
         f_pilot="#2FE6D6", f_atc="#F2B33D", f_live="#E5203A",
-        w_bg="#FBF7F1", w_title="#7A4A00", w_text="#1B1416", w_icon="#0A6F69", w_border="#E2D6C6",
         k_floor=("#D8CDBB", "#CFC2AE", "#EAE1D3"),
         k_cols=("#7E1424", "#97182B", "#C8102E", "#8C1A2A", "#D0263D", "#B5122B", "#E5203A"),
+        lang=("#0A6F69", "#8A4B00", "#C8102E", "#2F6FC0", "#1E6B37", "#5E534C"),
     ),
 }
+# Paper strips look the same in both themes, so their category bands and status marks are shared.
+PAPER = dict(red="#C8102E", amber="#9A5B00", blue="#2F6FC0", rust="#A84A26", green="#1E6B37",
+             done="#1E6B37", active="#0A6F69", learning="#8A4B00")
+CAT_COL = {"VFR": "#5BD17A", "MVFR": "#7DB4FF", "IFR": "#FF7A7A", "LIFR": "#F08CFF"}  # on f_panel
 
-# --------------------------------------------------------------- contrast
+# =============================================================== contrast
 def _lum(hex_):
     c = [int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
@@ -74,39 +97,92 @@ def contrast(a, b):
     la, lb = sorted((_lum(a), _lum(b)), reverse=True)
     return (la + 0.05) / (lb + 0.05)
 
-def text_pairs(t):
-    """(foreground, background, minimum) for every text colour used."""
-    p = [(t["ink"], t["bg"], 4.5), (t["muted"], t["bg"], 4.5), (t["neon"], t["bg"], 4.5),
-         (t["terra"], t["bg"], 4.5), (t["stub_ink"], t["stub"], 4.5), (t["stub_muted"], t["stub"], 4.5),
-         (t["stub_accent"], t["stub"], 4.5)]
-    for k in ("r_lbl", "r_title", "r_text", "r_sub", "done", "active", "learning"):
-        p.append((t[k], t["r_glass"], 4.5))
-    for k in ("r_title", "r_sub", "r_note"):
-        p.append((t[k], t["r_bg"], 4.5))
-    for k in ("s_title", "s_note"):
-        p.append((t[k], t["s_bg"], 4.5))
-    for k in ("s_ink", "s_lbl", "s_live"):
-        p.append((t[k], t["s_strip"], 4.5))
-    for k in ("f_head", "f_text", "f_foot", "f_pilot", "f_atc"):
-        p.append((t[k], t["f_panel"], 4.5))
-    for c in CAT_COL.values():
-        p.append((c, t["f_panel"], 4.5))
-    for band, *_ in RATINGS:  # chip borders and markers: non-text, need 3:1
-        p.append((band, t["s_strip"], 3.0))
-    for k in ("w_title", "w_text", "w_icon"):
-        p.append((t[k], t["w_bg"], 4.5))
+def colour_pairs(t):
+    """(foreground, background, minimum) for every text colour (4.5) and meaningful graphic (3.0)."""
+    p = [(t[k], t["bg"], 4.5) for k in ("ink", "muted", "neon", "terra")]
+    p += [(t[k], t["stub"], 4.5) for k in ("stub_ink", "stub_muted", "stub_accent")]
+    p += [(t[k], t["r_glass"], 4.5) for k in ("r_lbl", "r_title", "r_text", "r_sub", "done", "active", "learning")]
+    p += [(t[k], t["r_bg"], 4.5) for k in ("r_title", "r_sub", "r_note")]
+    p += [(t[k], t["s_bg"], 4.5) for k in ("s_title", "s_note")]
+    p += [(t[k], t["s_bg"], 3.0) for k in ("done", "active", "learning")]   # legend marks on the board
+    p += [(t[k], t["s_strip"], 4.5) for k in ("s_ink", "s_lbl", "s_live")]
+    p += [(t[k], t["f_panel"], 4.5) for k in ("f_head", "f_text", "f_foot", "f_pilot", "f_atc")]
+    p += [(c, t["f_panel"], 4.5) for c in CAT_COL.values()]
+    p += [(PAPER[k], t["s_strip"], 3.0) for k in PAPER]          # bands, chip borders, status marks
+    p += [(c, t["bg"], 3.0) for c in t["lang"]]                  # language bar segments
     return p
 
-# ------------------------------------------------------------- shapes
+# ================================================================ helpers
+def esc(s):
+    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+def tx(x, y, s, fs, fill, cls="m", anchor=None, weight=None, ls=None, italic=False, extra=""):
+    a = [f'x="{x:.1f}"' if isinstance(x, float) else f'x="{x}"',
+         f'y="{y:.1f}"' if isinstance(y, float) else f'y="{y}"',
+         f'class="{cls}"', f'font-size="{FS[fs] if isinstance(fs, str) else fs}"', f'fill="{fill}"']
+    if anchor: a.append(f'text-anchor="{anchor}"')
+    if weight: a.append(f'font-weight="{weight}"')
+    if ls: a.append(f'letter-spacing="{LS[ls]}"')
+    if italic: a.append('font-style="italic"')
+    return f'<text {" ".join(a)}{extra}>{esc(s)}</text>'
+
+def doc(w, h, title, desc, body, style=""):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+            f'role="img" aria-labelledby="t d">\n<title id="t">{esc(title)}</title>\n<desc id="d">{esc(desc)}</desc>\n'
+            f'<style>.m{{font-family:{MONO}}} .s{{font-family:{SERIF}}} {style} {REDUCE}</style>\n{body}\n</svg>\n')
+
+def wrap(text, width):
+    out, cur = [], ""
+    for word in text.split():
+        if len(cur) + len(word) + 1 > width and cur:
+            out.append(cur); cur = word
+        else:
+            cur = f"{cur} {word}".strip()
+    return out + [cur]
+
 def marker(kind, x, y, col, size=5):
-    """Status shown by shape and colour: done square, active diamond, learning triangle."""
+    """Status by shape and colour: done square, active diamond, learning triangle."""
     if kind == "done":
         return f'<rect x="{x-size:.1f}" y="{y-size:.1f}" width="{2*size}" height="{2*size}" fill="none" stroke="{col}" stroke-width="2"/>'
     if kind == "active":
         return f'<path d="M{x:.1f} {y-size-1:.1f} L{x+size+1:.1f} {y:.1f} L{x:.1f} {y+size+1:.1f} L{x-size-1:.1f} {y:.1f}Z" fill="none" stroke="{col}" stroke-width="2"/>'
     return f'<path d="M{x:.1f} {y-size-1:.1f} L{x+size+1:.1f} {y+size:.1f} L{x-size-1:.1f} {y+size:.1f}Z" fill="none" stroke="{col}" stroke-width="2"/>'
 
-# ------------------------------------------------------ boarding pass
+def legend(x, y, cols, text_col, fs="xs", anchor_end=False):
+    """The one status legend used on every panel."""
+    items = (("done", "done"), ("active", "active"), ("learning", "learning"))
+    w = sum(20 + len(lbl) * adv(FS[fs]) + 14 for _, lbl in items) - 14
+    cx = x - w if anchor_end else x
+    out = []
+    for kind, lbl in items:
+        out.append(marker(kind, cx + 5, y - FS[fs] * .35, cols[kind], 4))
+        out.append(tx(cx + 16, y, lbl, fs, text_col))
+        cx += 20 + len(lbl) * adv(FS[fs]) + 14
+    return "".join(out)
+
+SLIDE = (".in{animation:in .6s cubic-bezier(.2,.8,.2,1) both} "
+         "@keyframes in{from{transform:translateX(-24px)}to{transform:none}}")  # moves only: never hidden
+
+SHADOW = ('<filter id="sh" x="-2%" y="-20%" width="104%" height="160%">'
+          '<feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".18"/></filter>')
+
+def bezel(w, h, t, light):
+    """Instrument panel: a dark screen, in a paper bezel on the light theme."""
+    if light:
+        return (f'<rect width="{w}" height="{h}" rx="{RAD["panel"]}" fill="{t["f_frame"]}"/>'
+                f'<rect x="12" y="12" width="{w-24}" height="{h-24}" rx="{RAD["inner"]}" fill="{t["f_panel"]}"/>')
+    return f'<rect width="{w}" height="{h}" rx="{RAD["panel"]}" fill="{t["f_panel"]}"/>'
+
+# ================================================================ live data
+DATA = Path(__file__).resolve().parents[1] / "assets" / "flight" / "data"
+
+def load(name):
+    f = DATA / f"{name}.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+
+MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
+
+# =========================================================== boarding pass
 def barcode(x, y, h, seed="Denis7Kom"):
     out, cx = [], x
     for i, ch in enumerate(seed * 3):
@@ -115,57 +191,80 @@ def barcode(x, y, h, seed="Denis7Kom"):
         cx += w + 1 + (ord(ch) >> 3) % 2
     return "".join(out)
 
-def boarding_pass(t, theme):
+BP_TITLE = "Boarding pass, flight DEN 777, Moscow SVO to Naples NAP"
+BP_DESC = ("Passenger Denis Komarov. Class: application security and secure development lifecycle (AppSec, SSDLC). "
+           "Gate: open to work. Seat: internship or junior role, or freelance. "
+           "A small aircraft flies once along the route from Moscow to Naples.")
+BP_STYLE = (".route{stroke-dasharray:4 7;animation:dash 1.2s linear infinite} @keyframes dash{to{stroke-dashoffset:-11}} "
+            ".gate{animation:gate 1.6s steps(2) infinite} @keyframes gate{50%{opacity:.45}}")
+PLANE = "M0-4 L14 0 L0 4 L3 0Z M2-1 L-6-9 L-2-9 L8-1Z M2 1 L-6 9 L-2 9 L8 1Z"
+
+def boarding_pass(t, theme, mobile=False):
     paper = theme == "light"
+    W, H = (NARROW, 452) if mobile else (WIDE, 300)
     shadow = ('<filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".18"/></filter>'
               if paper else "")
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300" role="img" aria-labelledby="t d">
-<title id="t">Boarding pass, flight DEN 777, Moscow SVO to Naples NAP</title>
-<desc id="d">Passenger Denis Komarov. Class: application security and secure development lifecycle (AppSec, SSDLC). Gate: open to work. Seat: internship or junior role, or freelance. Seat number 7K. A small aircraft flies once along the route from Moscow to Naples.</desc>
-<style>
- .m{{font-family:{MONO}}} .s{{font-family:{SERIF}}}
- .route{{stroke-dasharray:4 7;animation:dash 1.2s linear infinite}} @keyframes dash{{to{{stroke-dashoffset:-11}}}}
- .gate{{animation:gate 1.6s steps(2) infinite}} @keyframes gate{{50%{{opacity:.45}}}}
- {REDUCE}
-</style>
-<defs><clipPath id="c"><rect x="4" y="4" width="892" height="288" rx="16"/></clipPath>{shadow}
-<path id="arc" d="M176 128 Q366 34 494 126"/></defs>
-<g {'filter="url(#sh)"' if paper else ''}><rect x="4" y="4" width="892" height="288" rx="16" fill="{t['bg']}" {'stroke="#E2D6C6"' if paper else ''}/></g>
-<g clip-path="url(#c)">
- <rect x="4" y="4" width="892" height="6" fill="{t['red']}"/>
- <text x="36" y="44" class="m" font-size="12" letter-spacing="3" fill="{t['muted']}">BOARDING PASS · CARTA D'IMBARCO</text>
- <text x="636" y="44" text-anchor="end" class="m" font-size="14" letter-spacing="2" fill="{t['neon']}">FLIGHT DEN 777</text>
- <text x="36" y="168" class="m" font-size="66" font-weight="700" fill="{t['ink']}">SVO</text>
- <text x="38" y="194" class="m" font-size="12" letter-spacing="3" fill="{t['neon']}">MOSCOW · PRECISION</text>
- <text x="636" y="168" text-anchor="end" class="m" font-size="66" font-weight="700" fill="{t['ink']}">NAP</text>
- <text x="636" y="194" text-anchor="end" class="s" font-style="italic" font-size="16" fill="{t['terra']}">Napoli · craft</text>
- <use href="#arc" fill="none" stroke="{t['muted']}" stroke-width="2" class="route"/>
- <path fill="{t['red']}" d="M0-4 L14 0 L0 4 L3 0Z M2-1 L-6-9 L-2-9 L8-1Z M2 1 L-6 9 L-2 9 L8 1Z">
-  <animateMotion dur="6s" repeatCount="1" fill="freeze" rotate="auto"><mpath href="#arc"/></animateMotion>
- </path>
- <line x1="36" y1="222" x2="636" y2="222" stroke="{t['rule']}"/>
- <g class="m" font-size="10" letter-spacing="2" fill="{t['muted']}">
-  <text x="36" y="244">PASSENGER</text><text x="200" y="244">CLASS</text><text x="350" y="244">GATE</text><text x="500" y="244">SEAT</text>
- </g>
- <g class="m" font-size="14" fill="{t['ink']}">
-  <text x="36" y="266">DENIS KOMAROV</text><text x="200" y="266">APPSEC · SSDLC</text>
-  <text x="350" y="266" fill="{t['neon']}" class="gate">OPEN TO WORK</text><text x="500" y="266">INTERN · JUNIOR</text>
- </g>
- <text x="500" y="284" class="m" font-size="11" fill="{t['muted']}">or FREELANCE</text>
- <line x1="668" y1="4" x2="668" y2="296" stroke="{t['muted']}" stroke-dasharray="3 6"/>
- <rect x="672" y="4" width="228" height="292" fill="{t['stub']}"/>
- <rect x="672" y="4" width="228" height="6" fill="{t['stub_accent']}"/>
- <text x="694" y="44" class="s" font-style="italic" font-size="15" fill="{t['stub_accent']}">Carta d'imbarco</text>
- <text x="694" y="92" class="s" font-size="34" fill="{t['stub_ink']}">DEN 777</text>
- <g class="m" font-size="10" letter-spacing="2" fill="{t['stub_muted']}"><text x="694" y="126">TO</text><text x="800" y="126">SEAT</text></g>
- <g class="s" font-size="24" fill="{t['stub_ink']}"><text x="694" y="154">NAP</text><text x="800" y="154">7K</text></g>
- <text x="694" y="186" class="m" font-size="11" fill="{t['stub_muted']}">github.com/Denis7Kom</text>
- <g fill="{t['stub_ink']}">{barcode(694, 206, 54)}</g>
-</g></svg>
-"""
+    filt = ' filter="url(#sh)"' if paper else ""
+    stroke = f' stroke="{t["rule"]}"' if paper else ""
+    card = f'<g{filt}><rect x="4" y="4" width="{W-8}" height="{H-12}" rx="{RAD["panel"]}" fill="{t["bg"]}"{stroke}/></g>'
+    clip = f'<clipPath id="c"><rect x="4" y="4" width="{W-8}" height="{H-12}" rx="{RAD["panel"]}"/></clipPath>'
+    if mobile:
+        R = W - 28
+        arc = '<path id="arc" d="M150 96 Q220 44 290 96"/>'
+        stub_y = 330
+        body = [
+            f'<rect x="4" y="4" width="{W-8}" height="6" fill="{t["red"]}"/>',
+            tx(28, 42, "BOARDING PASS", "sm", t["muted"], ls="label"),
+            tx(R, 42, "FLIGHT DEN 777", "sm", t["neon"], anchor="end", ls="label"),
+            tx(26, 126, "SVO", "hero", t["ink"], weight=700), tx(R, 126, "NAP", "hero", t["ink"], anchor="end", weight=700),
+            tx(28, 152, "MOSCOW · PRECISION", "sm", t["neon"], ls="label"),
+            tx(R, 152, "Napoli · craft", "md", t["terra"], cls="s", anchor="end", italic=True),
+            f'<line x1="28" y1="176" x2="{R}" y2="176" stroke="{t["rule"]}"/>',
+        ]
+        for (lbl, val, x, y, cls) in (("PASSENGER", "DENIS KOMAROV", 28, 204, ""), ("CLASS", "APPSEC · SSDLC", 228, 204, ""),
+                                      ("GATE", "OPEN TO WORK", 28, 262, "gate"), ("SEAT", "INTERN · JUNIOR", 228, 262, "")):
+            body.append(tx(x, y, lbl, "sm", t["muted"], ls="label"))
+            body.append(tx(x, y + 24, val, "md", t["neon"] if cls else t["ink"], cls=f"m {cls}".strip()))
+        body.append(tx(228, 306, "or FREELANCE", "sm", t["muted"]))
+        stub = [f'<line x1="4" y1="{stub_y}" x2="{W-4}" y2="{stub_y}" stroke="{t["muted"]}" stroke-dasharray="3 6"/>',
+                f'<rect x="4" y="{stub_y+4}" width="{W-8}" height="{H-stub_y-16}" fill="{t["stub"]}"/>',
+                tx(28, stub_y + 34, "Carta d'imbarco", "md", t["stub_accent"], cls="s", italic=True),
+                tx(28, stub_y + 76, "DEN 777", "xl", t["stub_ink"], cls="s"),
+                tx(228, stub_y + 30, "TO", "sm", t["stub_muted"], ls="label"), tx(318, stub_y + 30, "GATE", "sm", t["stub_muted"], ls="label"),
+                tx(228, stub_y + 58, "NAP", "lg", t["stub_ink"], cls="s"), tx(318, stub_y + 58, "OPEN", "lg", t["stub_ink"], cls="s"),
+                f'<g fill="{t["stub_ink"]}">{barcode(228, stub_y + 72, 26)}</g>']
+    else:
+        arc = '<path id="arc" d="M176 128 Q366 34 494 126"/>'
+        body = [
+            f'<rect x="4" y="4" width="{W-8}" height="6" fill="{t["red"]}"/>',
+            tx(36, 44, "BOARDING PASS · CARTA D'IMBARCO", "xs", t["muted"], ls="title"),
+            tx(636, 44, "FLIGHT DEN 777", "sm", t["neon"], anchor="end", ls="label"),
+            tx(36, 168, "SVO", "hero", t["ink"], weight=700), tx(636, 168, "NAP", "hero", t["ink"], anchor="end", weight=700),
+            tx(38, 194, "MOSCOW · PRECISION", "xs", t["neon"], ls="title"),
+            tx(636, 194, "Napoli · craft", "md", t["terra"], cls="s", anchor="end", italic=True),
+            f'<line x1="36" y1="218" x2="636" y2="218" stroke="{t["rule"]}"/>',
+        ]
+        for (lbl, val, x, cls) in (("PASSENGER", "DENIS KOMAROV", 36, ""), ("CLASS", "APPSEC · SSDLC", 196, ""),
+                                   ("GATE", "OPEN TO WORK", 352, "gate"), ("SEAT", "INTERN · JUNIOR", 490, "")):
+            body.append(tx(x, 240, lbl, "xs", t["muted"], ls="label"))
+            body.append(tx(x, 262, val, "md", t["neon"] if cls else t["ink"], cls=f"m {cls}".strip()))
+        body.append(tx(490, 280, "or FREELANCE", "xs", t["muted"]))
+        stub = [f'<line x1="668" y1="4" x2="668" y2="{H-8}" stroke="{t["muted"]}" stroke-dasharray="3 6"/>',
+                f'<rect x="672" y="4" width="228" height="{H-12}" fill="{t["stub"]}"/>',
+                f'<rect x="672" y="4" width="228" height="6" fill="{t["stub_accent"]}"/>',
+                tx(694, 44, "Carta d'imbarco", "md", t["stub_accent"], cls="s", italic=True),
+                tx(694, 92, "DEN 777", "xl", t["stub_ink"], cls="s"),
+                tx(694, 126, "TO", "xs", t["stub_muted"], ls="label"), tx(790, 126, "GATE", "xs", t["stub_muted"], ls="label"),
+                tx(694, 154, "NAP", "lg", t["stub_ink"], cls="s"), tx(790, 154, "OPEN", "lg", t["stub_ink"], cls="s"),
+                tx(694, 186, "github.com/Denis7Kom", "xs", t["stub_muted"]),
+                f'<g fill="{t["stub_ink"]}">{barcode(694, 204, 54)}</g>']
+    route = (f'<use href="#arc" fill="none" stroke="{t["muted"]}" stroke-width="2" class="route"/>'
+             f'<path fill="{t["red"]}" d="{PLANE}"><animateMotion dur="6s" repeatCount="1" fill="freeze" rotate="auto">'
+             f'<mpath href="#arc"/></animateMotion></path>')
+    return doc(W, H, BP_TITLE, BP_DESC,
+               f'<defs>{clip}{shadow}{arc}</defs>{card}<g clip-path="url(#c)">{"".join(body)}{route}{"".join(stub)}</g>', BP_STYLE)
 
-# ------------------------------------------------------------- radar
-CX, CY, R, SWEEP = 450, 236, 196, 6.0
+# ================================================================== radar
 TARGETS = [  # callsign, role, stack, bearing, range, status
     ("VS01", "TEAM LEAD", "JAVA·MYSQL", 300, .58, "done"),
     ("AU02", "SEC RULES", "FIRESTORE", 28, .70, "done"),
@@ -173,22 +272,36 @@ TARGETS = [  # callsign, role, stack, bearing, range, status
     ("AV04", "SOLO", "WEBGL·FIREBASE", 200, .82, "active"),
     ("BN06", "SOLO · 3 LANG", "THREE.JS·CI", 72, .9, "done"),
 ]
+MOBILE_LABEL = {"BN06": ("left", 30)}   # label side and vertical shift where the phone layout gets tight
+SWEEP = 6.0
+RADAR_DESC = ("VS01, VibeShop: done, team lead, Java and MySQL. AU02, Appunti Unisa: done, security rules, Firestore. "
+              "FD03, FantaD: done, sign-in and PKCE, React Native and Supabase. AV04, denis-aviation: active, solo project, "
+              "WebGL and Firebase. BN06, BINARIO: done, solo guide to Italian trains in three languages, Three.js and CI checks. "
+              "SB05, Spring Boot: learning, climbing out of runway 23. Done targets are squares, active is a diamond, "
+              "learning is a triangle.")
 
-def pt(bearing, rng):
-    a = math.radians(bearing)
-    return CX + R * rng * math.sin(a), CY - R * rng * math.cos(a)
-
-def radar(t, theme):
+def radar(t, theme, mobile=False):
     chart = theme == "light"
+    if mobile:
+        W, H, CX, CY, R, f1, f2 = NARROW, 476, 220, 250, 150, "sm", "sm"
+    else:
+        W, H, CX, CY, R, f1, f2 = WIDE, 480, 450, 236, 196, "sm", "xs"
+
+    def pt(brg, rng):
+        a = math.radians(brg)
+        return CX + R * rng * math.sin(a), CY - R * rng * math.cos(a)
+
     b = []
     for k in (1, 2, 3, 4):
-        b.append(f'<circle cx="{CX}" cy="{CY}" r="{R*k/4}" fill="none" stroke="{t["r_ring"]}" stroke-width="1"/>')
-        b.append(f'<text x="{CX+4}" y="{CY - R*k/4 + 12:.0f}" class="m" font-size="10" fill="{t["r_lbl"]}">{k*10}</text>')
+        b.append(f'<circle cx="{CX}" cy="{CY}" r="{R*k/4}" fill="none" stroke="{t["r_ring"]}"/>')
+        if not mobile:
+            b.append(tx(CX + 4, round(CY - R * k / 4 + 14), f"{k*10}", "xs", t["r_lbl"]))
     for brg in range(0, 360, 30):
         x, y = pt(brg, 1)
         b.append(f'<line x1="{CX}" y1="{CY}" x2="{x:.1f}" y2="{y:.1f}" stroke="{t["r_spoke"]}"/>')
-        tx, ty = pt(brg, 1.08)
-        b.append(f'<text x="{tx:.1f}" y="{ty+3:.1f}" text-anchor="middle" class="m" font-size="10" fill="{t["r_lbl"]}">{brg:03d}</text>')
+        if not mobile or brg % 90 == 0:
+            lx, ly = pt(brg, 1.085)
+            b.append(tx(lx, ly + 4, f"{brg:03d}", "xs" if not mobile else "sm", t["r_lbl"], anchor="middle"))
     if chart:  # compass-rose ticks, like a printed chart
         for brg in range(0, 360, 10):
             x1, y1 = pt(brg, .97); x2, y2 = pt(brg, 1)
@@ -196,63 +309,128 @@ def radar(t, theme):
     x1, y1 = pt(50, .045); x2, y2 = pt(230, .045); ex, ey = pt(230, .5)
     b.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{t["r_rwy"]}" stroke-width="3"/>')
     b.append(f'<line x1="{x2:.1f}" y1="{y2:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" stroke="{t["r_ring"]}" stroke-dasharray="3 5"/>')
-    b.append(f'<text x="{CX-18}" y="{CY+42}" text-anchor="end" class="m" font-size="10" fill="{t["r_sub"]}">LIRN · RWY 05/23</text>')
+    if not mobile:  # airfield label: north-west of the field, clear of data blocks and the departure path
+        b.append(tx(CX - 22, CY - 20, "LIRN · RWY 05/23", "xs", t["r_sub"], anchor="end"))
     w1x, w1y = pt(0, 1); w2x, w2y = pt(-35, 1)
     b.append(f'<g class="sweep"><path d="M{CX} {CY} L{w1x:.1f} {w1y:.1f} A{R} {R} 0 0 0 {w2x:.1f} {w2y:.1f}Z" fill="url(#sw)"/>'
              f'<line x1="{CX}" y1="{CY}" x2="{w1x:.1f}" y2="{w1y:.1f}" stroke="{t["sweep"]}" stroke-width="1.5" opacity=".8"/></g>')
-    for cs, l2, l3, brg, rng, st in TARGETS:
+    for cs, role, stack, brg, rng, st in TARGETS:
         x, y = pt(brg, rng)
         col = t[st]
-        lx = x + (14 if x < CX + 120 else -104)
+        lines = [(cs, f1, col, 700), (role, f2, t["r_text"], None)] + ([] if mobile else [(stack, f2, t["r_sub"], None)])
+        side, dy = MOBILE_LABEL.get(cs, (None, 0)) if mobile else (None, 0)
+        left = side == "left" or (side is None and x > CX + R * .4)
+        lx = x - 14 if left else x + 14
+        anchor = "end" if left else None
+        txt = "".join(tx(lx, y - 16 + dy + i * 14, s, f, c, anchor=anchor, weight=wt) for i, (s, f, c, wt) in enumerate(lines))
         b.append(f'<g class="hit" style="animation-delay:{brg / 360 * SWEEP:.2f}s">{marker(st, x, y, col)}'
-                 f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{lx+2:.1f}" y2="{y-14:.1f}" stroke="{col}" opacity=".6"/>'
-                 f'<text x="{lx:.1f}" y="{y-16:.1f}" class="m" font-size="11" font-weight="700" fill="{col}">{cs}</text>'
-                 f'<text x="{lx:.1f}" y="{y-3:.1f}" class="m" font-size="10" fill="{t["r_text"]}">{l2}</text>'
-                 f'<text x="{lx:.1f}" y="{y+9:.1f}" class="m" font-size="10" fill="{t["r_sub"]}">{l3}</text></g>')
+                 f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{lx:.1f}" y2="{y-12+dy:.1f}" stroke="{col}" opacity=".6"/>{txt}</g>')
     sx, sy = pt(230, .06); fx, fy = pt(230, .55)
+    sb_lines = [("SB05 ↑", f1, t["learning"], 700)] + ([("SPRING BOOT", f2, t["r_text"], None)] if mobile else
+                                                        [("CLIMBING", f2, t["r_text"], None), ("SPRING BOOT", f2, t["r_sub"], None)])
+    sb_x, sb_anchor = (-12, "end") if mobile else (12, None)
     b.append(f'<path id="dep" d="M{sx:.1f} {sy:.1f} L{fx:.1f} {fy:.1f}" fill="none"/>'
              f'<g>{marker("learning", 0, 0, t["learning"])}'
-             f'<text x="12" y="-8" class="m" font-size="11" font-weight="700" fill="{t["learning"]}">SB05 ↑</text>'
-             f'<text x="12" y="5" class="m" font-size="10" fill="{t["r_text"]}">CLIMBING</text>'
-             f'<text x="12" y="17" class="m" font-size="10" fill="{t["r_sub"]}">SPRING BOOT</text>'
-             f'<animateMotion dur="9s" repeatCount="1" fill="freeze"><mpath href="#dep"/></animateMotion></g>')
-    legend = (f'<g class="m" font-size="11" fill="{t["r_sub"]}">'
-              f'{marker("done", 690, 452, t["done"], 4)}<text x="700" y="456">done</text>'
-              f'{marker("active", 748, 452, t["active"], 4)}<text x="758" y="456">active</text>'
-              f'{marker("learning", 812, 452, t["learning"], 4)}<text x="822" y="456">learning</text></g>')
-    frame = (f'<rect width="900" height="480" rx="16" fill="{t["r_bg"]}" stroke="#D8CDBB"/>' if chart
-             else f'<rect width="900" height="480" rx="16" fill="{t["r_bg"]}"/>')
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="900" height="480" viewBox="0 0 900 480" role="img" aria-labelledby="t d">
-<title id="t">Approach radar around Naples airport (LIRN, runway 05/23). Each target is a project.</title>
-<desc id="d">VS01, VibeShop: done, team lead, Java and MySQL. AU02, Appunti Unisa: done, security rules, Firestore. FD03, FantaD: done, sign-in and PKCE, React Native and Supabase. AV04, denis-aviation: active, solo project, WebGL and Firebase. BN06, BINARIO: done, solo guide to Italian trains in three languages, Three.js and CI checks. SB05, Spring Boot: learning, climbing out of runway 23. Done targets are squares, active is a diamond, learning is a triangle.</desc>
-<style>
- .m{{font-family:{MONO}}} .s{{font-family:{SERIF}}}
- .sweep{{transform-origin:{CX}px {CY}px;animation:spin {SWEEP}s linear infinite}} @keyframes spin{{to{{transform:rotate(360deg)}}}}
- .hit{{animation:hit {SWEEP}s linear infinite}} @keyframes hit{{0%{{opacity:1}}70%{{opacity:.45}}100%{{opacity:1}}}}
- {REDUCE}
-</style>
-<defs><linearGradient id="sw" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="{t['sweep']}" stop-opacity="{t['sweep_op']}"/><stop offset="1" stop-color="{t['sweep']}" stop-opacity="0"/></linearGradient></defs>
-{frame}
-<text x="28" y="38" class="m" font-size="13" letter-spacing="3" fill="{t['r_title']}">NAPLES APPROACH</text>
-<text x="28" y="58" class="m" font-size="11" letter-spacing="3" fill="{t['r_sub']}">{'CHART · ' if chart else ''}RADAR CONTACT</text>
-<text x="872" y="38" text-anchor="end" class="m" font-size="11" letter-spacing="2" fill="{t['r_sub']}">RINGS 10 NM</text>
-<circle cx="{CX}" cy="{CY}" r="{R+20}" fill="{t['r_glass']}" stroke="{t['r_ring']}"/>
-{''.join(b)}
-<text x="28" y="456" class="s" font-style="italic" font-size="14" fill="{t['r_note']}">Each target is a project. Data block: callsign · my role · stack.</text>
-{legend}
-</svg>
-"""
+             + "".join(tx(sb_x, -8 + i * 14, s, f, c, anchor=sb_anchor, weight=wt) for i, (s, f, c, wt) in enumerate(sb_lines))
+             + '<animateMotion dur="9s" repeatCount="1" fill="freeze"><mpath href="#dep"/></animateMotion></g>')
+    edge = f' stroke="{t["edge"]}"' if chart else ""
+    frame = f'<rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["r_bg"]}"{edge}/>'
+    if mobile:
+        head = (tx(24, 36, "NAPLES APPROACH", "sm", t["r_title"], ls="title")
+                + tx(24, 58, "LIRN · RINGS 10 NM", "sm", t["r_sub"], ls="label"))
+        foot = legend(24, H - 22, t, t["r_sub"], fs="sm")
+    else:
+        head = (tx(28, 38, "NAPLES APPROACH", "sm", t["r_title"], ls="title")
+                + tx(28, 60, ("CHART · " if chart else "") + "RADAR CONTACT", "xs", t["r_sub"], ls="title")
+                + tx(872, 38, "RINGS 10 NM", "xs", t["r_sub"], anchor="end", ls="label"))
+        foot = (tx(28, 456, "Each target is a project. Data block: callsign · my role · stack.", "md", t["r_note"], cls="s", italic=True)
+                + legend(872, 456, t, t["r_sub"], anchor_end=True))
+    style = (f".sweep{{transform-origin:{CX}px {CY}px;animation:spin {SWEEP}s linear infinite}} @keyframes spin{{to{{transform:rotate(360deg)}}}} "
+             f".hit{{animation:hit {SWEEP}s linear infinite}} @keyframes hit{{0%{{opacity:1}}70%{{opacity:.45}}100%{{opacity:1}}}}")
+    defs = (f'<defs><linearGradient id="sw" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="{t["sweep"]}" '
+            f'stop-opacity="{t["sweep_op"]}"/><stop offset="1" stop-color="{t["sweep"]}" stop-opacity="0"/></linearGradient></defs>')
+    glass = f'<circle cx="{CX}" cy="{CY}" r="{R + (16 if mobile else 20)}" fill="{t["r_glass"]}" stroke="{t["r_ring"]}"/>'
+    return doc(W, H, "Approach radar around Naples airport (LIRN, runway 05/23). Each target is a project.", RADAR_DESC,
+               defs + frame + head + glass + "".join(b) + foot, style)
 
-# -------------------------------------------------------- strip bay
-STRIPS = [  # band, name, role, details  (source: denis-aviation, Dec 2026)
-    ("#E5203A", "INFINITE FLT", "IFATC SPECIALIST", "DENISKOM · EXPERT SERVER · TWR + GND · 1250+ H FLOWN"),
-    ("#F2B33D", "ATC TRAINING", "VATITA·IFATC·ATCMH", "APP · DEP · CTR IN TRAINING · 7800+ H CONTROLLING"),
-    ("#2F6FC0", "VATSIM", "PILOT · CMEL", "VATRUS + VATSTAR · M2 IR · OCEANIC · {vatsim_hours} H FLOWN"),
-    ("#B4522B", "MSFS 2020", "PILOT", "1830 H · FENIX · PMDG · FBW · ALSO ON IVAO"),
-    ("#5BD17A", "LOGBOOK", "VOLANTA", "246 H RECORDED · 53 FLIGHTS · 68 AIRPORTS"),
+# ============================================================ type ratings
+RATINGS = [  # band, status, label, sub, chips
+    ("green", "done", "RATED", "USED IN PROJECTS",
+     ["JAVA", "JSP / SERVLETS", "MYSQL", "HTML · CSS · JS", "TYPESCRIPT", "REACT NATIVE", "FIREBASE", "SUPABASE", "GIT + ACTIONS"]),
+    ("red", "done", "SECURITY", "SHIPPED IN CODE",
+     ["PARAMETERIZED SQL", "ACCESS FILTERS", "ROLE-BASED ROUTES", "FIRESTORE RULES", "PKCE RECOVERY", "RULE TESTS IN CI"]),
+    ("blue", "done", "NETWORKS", "SYSADMIN BACKGROUND",
+     ["NETWORKING", "SYSTEM ADMINISTRATION"]),
+    ("amber", "learning", "IN TRAINING", "NEXT RATINGS",
+     ["SPRING BOOT", "DEVSECOPS", "DEVOPS", "PENTESTING", "SOC", "COMPLIANCE"]),
 ]
+FOCUS = "FOCUS: SECURE DEVELOPMENT OF APPS AND WEBSITES · BUILDING SECURITY SYSTEMS"
 
-MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
+def chips_layout(chips, x0, x_max, fs):
+    pad, gap, lines, cur, cx = 10, 8, [], [], x0
+    for c in chips:
+        w = len(c) * adv(FS[fs]) + 2 * pad
+        if cur and cx + w > x_max:
+            lines.append(cur); cur, cx = [], x0
+        cur.append((c, cx, w)); cx += w + gap
+    return lines + [cur]
+
+def ratings(t, theme, mobile=False):
+    W = NARROW if mobile else WIDE
+    x0, chip_h, fs = (20, 28, "sm") if mobile else (28, 26, "sm")
+    sh = ' filter="url(#sh)"' if t["s_shadow"] == "1" else ""
+    head_h = 76 if mobile else 58
+    y, rows = head_h, []
+    for i, (band, kind, label, sub, chips) in enumerate(RATINGS):
+        col = PAPER[band]
+        if mobile:
+            lines = chips_layout(chips, x0 + 24, W - x0 - 14, fs)
+            top = 58
+            h = top + len(lines) * (chip_h + 8) + 6
+        else:
+            x_chips = 266
+            lines = chips_layout(chips, x_chips, W - x0 - 14, fs)
+            top = 12
+            h = max(66, 2 * top + len(lines) * chip_h + (len(lines) - 1) * 8)
+        g = [f'<g class="in" style="animation-delay:{i*.2:.1f}s">',
+             f'<rect x="{x0}" y="{y}" width="{W-2*x0}" height="{h}" rx="{RAD["inner"]}" fill="{t["s_strip"]}"{sh}/>',
+             f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{col}"/>',
+             marker(kind, x0 + 30, y + 22, PAPER[kind], 5),
+             tx(x0 + 46, y + 28, label, "md", t["s_ink"], weight=700),
+             tx(x0 + 24, y + 48, sub, "sm" if mobile else "xs", t["s_lbl"], ls="label")]
+        if not mobile:
+            g.append(f'<line x1="{x_chips-16}" y1="{y}" x2="{x_chips-16}" y2="{y+h}" stroke="{t["s_div"]}"/>')
+        for li, line in enumerate(lines):
+            cy = y + top + li * (chip_h + 8)
+            for c, cx, w in line:
+                g.append(f'<rect x="{cx:.1f}" y="{cy}" width="{w:.1f}" height="{chip_h}" rx="{RAD["inner"]}" fill="none" stroke="{col}" stroke-width="1.4"/>'
+                         + tx(cx + 10, cy + chip_h / 2 + 5, c, fs, t["s_ink"]))
+        g.append('</g>')
+        rows.append("".join(g)); y += h + 10
+    if mobile:
+        foot_lines = wrap(FOCUS, 44)
+        H = y + 12 + 20 * len(foot_lines)
+        head = tx(x0, 36, "CLEARED FOR", "sm", t["s_title"], ls="title")
+        leg = legend(x0, 64, t, t["s_note"], fs="sm")
+        foot = "".join(tx(x0, y + 18 + 20 * i, s, "sm", t["s_note"]) for i, s in enumerate(foot_lines))
+    else:
+        H = y + 34
+        head = tx(28, 38, "CLEARED FOR", "sm", t["s_title"], ls="title")
+        leg = legend(872, 38, t, t["s_note"], anchor_end=True)
+        foot = tx(28, H - 14, FOCUS, "xs", t["s_note"])
+    desc = " ".join(f"{l.title()} ({s.lower()}): {', '.join(c.title() for c in ch)}." for _, _, l, s, ch in RATINGS)
+    return doc(W, H, "Type ratings: what I am cleared for and what I am training for", desc,
+               f'<defs>{SHADOW}</defs><rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["s_bg"]}"/>{head}{leg}{"".join(rows)}{foot}',
+               SLIDE)
+
+# =============================================================== strip bay
+STRIPS = [  # band, name, role, details  (source: denis-aviation, Dec 2026)
+    ("red", "INFINITE FLT", "IFATC SPECIALIST", "DENISKOM · EXPERT SERVER · TWR + GND · 1250+ H FLOWN"),
+    ("amber", "ATC TRAINING", "VATITA · IFATC · ATCMH", "APP · DEP · CTR IN TRAINING · 7800+ H CONTROLLING"),
+    ("blue", "VATSIM", "PILOT · CMEL", "VATRUS + VATSTAR · M2 IR · OCEANIC · {vatsim_hours} H FLOWN"),
+    ("rust", "MSFS 2020", "PILOT", "1830 H · FENIX · PMDG · FBW · ALSO ON IVAO"),
+    ("green", "LOGBOOK", "VOLANTA", "246 H RECORDED · 53 FLIGHTS · 68 AIRPORTS"),
+]
 
 def vatsim_status(v):
     """(live, short text for the strip, sentence for the description) from vatsim.json."""
@@ -273,179 +451,103 @@ def vatsim_status(v):
     y, m, d = last["end"][:10].split("-")
     when = f"{int(d)} {MONTHS[int(m) - 1]}"
     route = f' {last["dep"]}-{last["arr"]}' if last.get("dep") and last.get("arr") else ""
-    return False, f'LAST {last["callsign"]}{route} {when}', \
+    return False, f'LAST SESSION {last["callsign"]}{route} · {when}', \
         f'Last VATSIM session: {last["callsign"]}{route.replace("-", " to ")}, {when} {y}.'
 
-def strip_bay(t, theme):
-    h, gap, y0 = 50, 10, 58
-    rows = []
+def strip_bay(t, theme, mobile=False):
+    W = NARROW if mobile else WIDE
+    x0 = 20 if mobile else 28
     v = load("vatsim")
     hours = f'{int(v["pilot_hours"])}' if v and v.get("pilot_hours") else "400+"
     live, status, status_desc = vatsim_status(v)
     strips = [(b, n, r, d.replace("{vatsim_hours}", hours)) for b, n, r, d in STRIPS]
+    sh = ' filter="url(#sh)"' if t["s_shadow"] == "1" else ""
+    y = 76 if mobile else 58
+    rows, rails = [], []
     for i, (band, name, role, det) in enumerate(strips):
-        y = y0 + i * (h + gap)
-        sh = ' filter="url(#sh)"' if t["s_shadow"] == "1" else ""
-        rows.append(f'<g class="in" style="animation-delay:{i*.2:.1f}s">'
-                    f'<rect x="28" y="{y}" width="844" height="{h}" rx="3" fill="{t["s_strip"]}"{sh}/>'
-                    f'<rect x="28" y="{y}" width="10" height="{h}" fill="{band}"/>'
-                    f'<line x1="250" y1="{y}" x2="250" y2="{y+h}" stroke="{t["s_div"]}"/><line x1="470" y1="{y}" x2="470" y2="{y+h}" stroke="{t["s_div"]}"/>'
-                    + (f'<text x="52" y="{y+24}" class="m" font-size="19" font-weight="700" fill="{t["s_ink"]}">{name}</text>'
-                       + (marker("active", 57, y + 37, t["s_live"], 4).replace("/>", ' class="pulse"/>') if live else "")
-                       + f'<text x="{68 if live else 52}" y="{y+41}" class="m" font-size="10" fill="{t["s_live"] if live else t["s_lbl"]}">{esc(status)}</text>'
-                       if name == "VATSIM" and status else
-                       f'<text x="52" y="{y+31}" class="m" font-size="19" font-weight="700" fill="{t["s_ink"]}">{name}</text>')
-                    + f'<text x="264" y="{y+21}" class="m" font-size="10" letter-spacing="2" fill="{t["s_lbl"]}">ROLE</text>'
-                    f'<text x="264" y="{y+39}" class="m" font-size="12" fill="{t["s_ink"]}">{role}</text>'
-                    f'<text x="484" y="{y+21}" class="m" font-size="10" letter-spacing="2" fill="{t["s_lbl"]}">DETAILS</text>'
-                    f'<text x="484" y="{y+39}" class="m" font-size="12" fill="{t["s_ink"]}">{det}</text></g>')
-    rails = ""
-    if theme == "light":  # metal holder rails of a daylight strip board
-        rails = "".join(f'<rect x="20" y="{y0 + i*(h+gap) - 3}" width="860" height="2" fill="#C9BFAE"/>' for i in range(len(strips)))
+        extra = status if name == "VATSIM" and status else ""
+        if mobile:
+            det_lines = wrap(det, 40)
+            h = 64 + 20 * len(det_lines) + (20 if extra else 0) + 6
+        else:
+            h = 64
+        if theme == "light":  # metal holder rails of a daylight strip board
+            rails.append(f'<rect x="{x0-8}" y="{y-3}" width="{W-2*x0+16}" height="2" fill="{t["rail"]}"/>')
+        g = [f'<g class="in" style="animation-delay:{i*.2:.1f}s">',
+             f'<rect x="{x0}" y="{y}" width="{W-2*x0}" height="{h}" rx="{RAD["inner"]}" fill="{t["s_strip"]}"{sh}/>',
+             f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{PAPER[band]}"/>',
+             tx(x0 + 24, y + 30, name, "lg", t["s_ink"], weight=700),
+             tx(x0 + 24, y + 51, role, "sm", t["s_lbl"])]
+        live_col = t["s_live"] if live else t["s_lbl"]
+        if mobile:
+            g += [tx(x0 + 24, y + 78 + 20 * j, s, "sm", t["s_ink"]) for j, s in enumerate(det_lines)]
+            if extra:
+                sy = y + 78 + 20 * len(det_lines)
+                g.append((marker("active", x0 + 29, sy - 5, t["s_live"], 4).replace("/>", ' class="pulse"/>') if live else "")
+                         + tx(x0 + (40 if live else 24), sy, extra, "sm", live_col))
+        else:
+            g.append(f'<line x1="300" y1="{y}" x2="300" y2="{y+h}" stroke="{t["s_div"]}"/>')
+            g.append(tx(316, y + (28 if extra else 38), det, "md", t["s_ink"]))
+            if extra:
+                g.append((marker("active", 321, y + 46, t["s_live"], 4).replace("/>", ' class="pulse"/>') if live else "")
+                         + tx(332 if live else 316, y + 51, extra, "xs", live_col))
+        g.append("</g>")
+        rows.append("".join(g)); y += h + 10
+    H = y + 14
+    if mobile:
+        head = (tx(x0, 36, "WHERE I FLY AND CONTROL", "sm", t["s_title"], ls="title")
+                + tx(x0, 60, "paper strips: the classic of every tower", "md", t["s_note"], cls="s", italic=True))
+    else:
+        head = (tx(28, 38, "WHERE I FLY AND CONTROL", "sm", t["s_title"], ls="title")
+                + tx(872, 38, "paper strips: the classic of every tower", "md", t["s_note"], cls="s", anchor="end", italic=True))
     desc = " ".join(f"{n}: {r}; {d.replace(' · ', ', ')}." for _, n, r, d in strips) + (f" {status_desc}" if status_desc else "")
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="900" height="372" viewBox="0 0 900 372" role="img" aria-labelledby="t d">
-<title id="t">Flight progress strips: where I fly and control</title>
-<desc id="d">{desc}</desc>
-<style>.m{{font-family:{MONO}}} .s{{font-family:{SERIF}}}
- .in{{animation:in .6s cubic-bezier(.2,.8,.2,1) both}} @keyframes in{{from{{transform:translateX(-40px);opacity:0}}to{{transform:none;opacity:1}}}}
- .pulse{{animation:pulse 1.6s ease-in-out infinite}} @keyframes pulse{{50%{{opacity:.25}}}}
- {REDUCE}</style>
-<defs><filter id="sh" x="-2%" y="-20%" width="104%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".18"/></filter></defs>
-<rect width="900" height="372" rx="16" fill="{t['s_bg']}"/>
-<text x="28" y="38" class="m" font-size="13" letter-spacing="3" fill="{t['s_title']}">STRIP BAY · WHERE I FLY AND CONTROL</text>
-<text x="872" y="38" text-anchor="end" class="s" font-style="italic" font-size="14" fill="{t['s_note']}">paper strips: the classic of every tower</text>
-{rails}{''.join(rows)}
-</svg>
-"""
+    style = SLIDE + " .pulse{animation:pulse 1.6s ease-in-out infinite} @keyframes pulse{50%{opacity:.25}}"
+    return doc(W, H, "Flight progress strips: where I fly and control", desc,
+               f'<defs>{SHADOW}</defs><rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["s_bg"]}"/>{head}{"".join(rails)}{"".join(rows)}',
+               style)
 
-# ----------------------------------------------------- radio exchange
+# ========================================================= radio exchange
 LINES = [  # who, role, text
     ("DEN777", "pilot", "Fiumicino Delivery, DEN777, request IFR clearance to Junior Developer."),
     ("DEL", "atc", "DEN777, cleared to Junior Developer via INTERN 1A departure, climb flight level 350, squawk 4721."),
     ("DEN777", "pilot", "Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN777."),
 ]
 
-def wrap(text, width=62):
-    out, cur = [], ""
-    for word in text.split():
-        if len(cur) + len(word) + 1 > width and cur:
-            out.append(cur); cur = word
-        else:
-            cur = f"{cur} {word}".strip()
-    return out + [cur]
-
-def radio(t, theme):
-    rows, y, start = [], 86, 0.5
-    plan = []
+def radio(t, theme, mobile=False):
+    W = NARROW if mobile else WIDE
+    who_x, text_x, fs, width, lh = (28, 96, "sm", 36, 22) if mobile else (40, 118, "md", 70, 26)
+    rows, y, start, plan = [], 90, 0.5, []
     for who, role, txt in LINES:
-        for j, chunk in enumerate(wrap(txt)):
+        for j, chunk in enumerate(wrap(txt, width)):
             plan.append((who if j == 0 else "", role, chunk, y))
-            y += 26
+            y += lh
         y += 12
     total = start + sum(len(c) * .04 + .25 for _, _, c, _ in plan)
     t0 = start
+    cw = adv(FS[fs])
     for who, role, chunk, yy in plan:
         col = t["f_pilot"] if role == "pilot" else t["f_atc"]
-        w = round(9 * len(chunk) + 12)
-        dur = len(chunk) * .04
-        k = len(chunk)
-        xs = ";".join(str(118 + round(w * i / k)) for i in range(k + 1))
+        w = round(cw * len(chunk) + 12)
+        dur, k = len(chunk) * .04, len(chunk)
+        xs = ";".join(str(text_x + round(w * i / k)) for i in range(k + 1))
         kt = ";".join(f"{(t0 + dur * i / k) / total:.4f}" for i in range(k + 1))
         if who:
-            rows.append(f'<text x="40" y="{yy}" class="m" font-size="13" font-weight="700" fill="{col}">{who}</text>')
-        rows.append(f'<text x="118" y="{yy}" class="m" font-size="15" fill="{t["f_text"]}">{chunk}</text>'
-                    f'<rect x="{118 + w}" y="{yy-18}" width="{w}" height="25" fill="{t["f_panel"]}">'
-                    f'<animate attributeName="x" dur="{total:.2f}s" calcMode="discrete" fill="freeze" values="118;{xs}" keyTimes="0;{kt}"/></rect>')
+            rows.append(tx(who_x, yy, who, "sm", col, weight=700))
+        rows.append(tx(text_x, yy, chunk, fs, t["f_text"])
+                    + f'<rect x="{text_x + w}" y="{yy-FS[fs]-3}" width="{w}" height="{FS[fs]+9}" fill="{t["f_panel"]}">'
+                      f'<animate attributeName="x" dur="{total:.2f}s" calcMode="discrete" fill="freeze" values="{text_x};{xs}" keyTimes="0;{kt}"/></rect>')
         t0 += dur + .25
-    height = y + 34
-    bezel = theme == "light"
-    panel = (f'<rect width="900" height="{height}" rx="16" fill="{t["f_frame"]}"/>'
-             f'<rect x="12" y="12" width="876" height="{height-24}" rx="10" fill="{t["f_panel"]}"/>') if bezel else \
-            f'<rect width="900" height="{height}" rx="16" fill="{t["f_panel"]}"/>'
+    H = y + 18
     transcript = " ".join(f"{w}: {x}" for w, _, x in LINES)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="900" height="{height}" viewBox="0 0 900 {height}" role="img" aria-labelledby="t d">
-<title id="t">Radio exchange with Fiumicino Delivery: IFR clearance to Junior Developer</title>
-<desc id="d">{transcript} The text is typed once, line by line.</desc>
-<style>.m{{font-family:{MONO}}} .live{{animation:b 1.2s steps(2) infinite}} @keyframes b{{50%{{opacity:.35}}}} {REDUCE}</style>
-<defs><clipPath id="pc"><rect x="12" y="12" width="876" height="{height-24}" rx="10"/></clipPath></defs>
-{panel}
-<circle cx="44" cy="46" r="6" fill="{t['f_live']}" class="live"/>
-<text x="60" y="51" class="m" font-size="13" letter-spacing="3" fill="{t['f_head']}">FIUMICINO DELIVERY · CLEARANCE</text>
-<g clip-path="url(#pc)">{''.join(rows)}</g>
-<text x="40" y="{height-26}" class="m" font-size="12" fill="{t['f_foot']}">Gate open: internships in Italy · freelance · international roles</text>
-</svg>
-"""
+    head = (f'<circle cx="{who_x+4}" cy="46" r="6" fill="{t["f_live"]}" class="live"/>'
+            + tx(who_x + 20, 51, "FIUMICINO DELIVERY", "sm", t["f_head"], ls="title"))
+    return doc(W, H, "Radio exchange with Fiumicino Delivery: IFR clearance to Junior Developer",
+               f"{transcript} The text is typed once, line by line.",
+               f'<defs><clipPath id="pc"><rect x="12" y="12" width="{W-24}" height="{H-24}" rx="{RAD["inner"]}"/></clipPath></defs>'
+               f'{bezel(W, H, t, theme == "light")}{head}<g clip-path="url(#pc)">{"".join(rows)}</g>',
+               ".live{animation:b 1.2s steps(2) infinite} @keyframes b{50%{opacity:.35}}")
 
-
-# -------------------------------------------------------- type ratings
-RATINGS = [  # band, kind, label, sub, chips
-    ("#1E6B37", "done", "RATED", "USED IN PROJECTS",
-     ["JAVA", "JSP / SERVLETS", "MYSQL", "HTML · CSS · JS", "TYPESCRIPT", "REACT NATIVE", "FIREBASE", "SUPABASE", "GIT + ACTIONS"]),
-    ("#C8102E", "active", "SECURITY", "SHIPPED IN CODE",
-     ["PARAMETERIZED SQL", "ACCESS FILTERS", "ROLE-BASED ROUTES", "FIRESTORE RULES", "PKCE RECOVERY", "RULE TESTS IN CI"]),
-    ("#2F6FC0", "done", "NETWORKS", "SYSADMIN BACKGROUND",
-     ["NETWORKING", "SYSTEM ADMINISTRATION"]),
-    ("#8A4B00", "learning", "IN TRAINING", "NEXT RATINGS",
-     ["SPRING BOOT", "DEVSECOPS", "DEVOPS", "PENTESTING", "SOC", "COMPLIANCE"]),
-]
-CH_W, CH_PAD, CH_GAP, CH_H = 7.25, 10, 8, 22   # 12px mono: ~7.25 px per char
-
-def ratings(t, theme):
-    x0, x_chips, x_max = 28, 236, 860
-    y, rows = 58, []
-    for i, (band, kind, label, sub, chips) in enumerate(RATINGS):
-        lines, cur, cx = [], [], x_chips
-        for c in chips:
-            w = len(c) * CH_W + 2 * CH_PAD
-            if cur and cx + w > x_max:
-                lines.append(cur); cur, cx = [], x_chips
-            cur.append((c, cx, w)); cx += w + CH_GAP
-        lines.append(cur)
-        h = 24 + len(lines) * CH_H + (len(lines) - 1) * 8
-        h = max(h, 58)
-        sh = ' filter="url(#sh)"' if t["s_shadow"] == "1" else ""
-        mk = marker(kind, x0 + 30, y + 21, band, 5) if kind != "learning" else \
-            f'<path d="M{x0+30} {y+15} L{x0+36} {y+26} L{x0+24} {y+26}Z" fill="none" stroke="{band}" stroke-width="2"/>'
-        g = [f'<g class="in" style="animation-delay:{i*.2:.1f}s">',
-             f'<rect x="{x0}" y="{y}" width="844" height="{h}" rx="3" fill="{t["s_strip"]}"{sh}/>',
-             f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{band}"/>', mk,
-             f'<text x="{x0+46}" y="{y+27}" class="m" font-size="16" font-weight="700" fill="{t["s_ink"]}">{label}</text>',
-             f'<text x="{x0+24}" y="{y+46}" class="m" font-size="10" letter-spacing="1.5" fill="{t["s_lbl"]}">{sub}</text>',
-             f'<line x1="{x_chips-14}" y1="{y}" x2="{x_chips-14}" y2="{y+h}" stroke="{t["s_div"]}"/>']
-        for li, line in enumerate(lines):
-            cy = y + 12 + li * (CH_H + 8)
-            for c, cx, w in line:
-                g.append(f'<rect x="{cx:.1f}" y="{cy}" width="{w:.1f}" height="{CH_H}" rx="3" fill="none" stroke="{band}" stroke-width="1.4"/>'
-                         f'<text x="{cx+CH_PAD:.1f}" y="{cy+15}" class="m" font-size="12" fill="{t["s_ink"]}">{c}</text>')
-        g.append('</g>')
-        rows.append("".join(g)); y += h + 10
-    H = y + 34
-    desc = " ".join(f"{l.title()} ({s.lower()}): {', '.join(c.title() for c in ch)}." for _, _, l, s, ch in RATINGS)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="900" height="{H}" viewBox="0 0 900 {H}" role="img" aria-labelledby="t d">
-<title id="t">Type ratings: what I am cleared for and what I am training for</title>
-<desc id="d">{desc}</desc>
-<style>.m{{font-family:{MONO}}} .s{{font-family:{SERIF}}}
- .in{{animation:in .6s cubic-bezier(.2,.8,.2,1) both}} @keyframes in{{from{{transform:translateX(-40px);opacity:0}}to{{transform:none;opacity:1}}}}
- {REDUCE}</style>
-<defs><filter id="sh" x="-2%" y="-20%" width="104%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".18"/></filter></defs>
-<rect width="900" height="{H}" rx="16" fill="{t['s_bg']}"/>
-<text x="28" y="38" class="m" font-size="13" letter-spacing="3" fill="{t['s_title']}">TYPE RATINGS · CLEARED FOR</text>
-<text x="872" y="38" text-anchor="end" class="s" font-style="italic" font-size="14" fill="{t['s_note']}">square: rated · diamond: shipped · triangle: in training</text>
-{''.join(rows)}
-<text x="28" y="{H-14}" class="m" font-size="11" letter-spacing="1" fill="{t['s_note']}">FOCUS: SECURE DEVELOPMENT OF APPS AND WEBSITES · BUILDING SECURITY SYSTEMS</text>
-</svg>
-"""
-
-
-# ------------------------------------------------------------- live data
-DATA = Path(__file__).resolve().parents[1] / "assets" / "flight" / "data"
-
-def load(name):
-    f = DATA / f"{name}.json"
-    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
-
-CAT_COL = {"VFR": "#5BD17A", "MVFR": "#7DB4FF", "IFR": "#FF7A7A", "LIFR": "#F08CFF"}
-
+# ================================================================== METAR
 def decode_metar(raw):
     """Plain decoding of the groups shown on the panel. Unknown groups are ignored."""
     tok = raw.split()
@@ -475,83 +577,150 @@ def decode_metar(raw):
                   else "MVFR" if ceil <= 3000 or vis <= 8000 else "VFR")
     return out
 
-def metar(t, theme):
+def metar(t, theme, mobile=False):
+    W = NARROW if mobile else WIDE
     data = load("metar")
     raw = data["raw"] if data else "LIRN awaiting first observation"
     d = decode_metar(raw) if data else {"wind": "-", "vis": "-", "temp": "-", "qnh": "-", "time": "-", "cat": None}
-    lines = wrap(raw, 84)
-    H = 184 + 20 * len(lines)
-    bezel = theme == "light"
-    panel = (f'<rect width="900" height="{H}" rx="16" fill="{t["f_frame"]}"/>'
-             f'<rect x="12" y="12" width="876" height="{H-24}" rx="10" fill="{t["f_panel"]}"/>') if bezel else \
-            f'<rect width="900" height="{H}" rx="16" fill="{t["f_panel"]}"/>'
-    raw_t = "".join(f'<text x="40" y="{82 + 20*i}" class="m" font-size="14" fill="{t["f_text"]}">{esc(l)}</text>' for i, l in enumerate(lines))
-    y = 82 + 20 * len(lines) + 16
-    cells, x = [], 40
-    for lbl, val in (("WIND", d["wind"]), ("VISIBILITY", d["vis"]), ("TEMP / DEW", d["temp"]), ("QNH", d["qnh"]), ("OBSERVED", d["time"])):
-        cells.append(f'<text x="{x}" y="{y}" class="m" font-size="10" letter-spacing="2" fill="{t["f_head"]}">{lbl}</text>'
-                     f'<text x="{x}" y="{y+20}" class="m" font-size="14" fill="{t["f_atc"]}">{esc(val)}</text>')
-        x += 152
+    cells = (("WIND", d["wind"]), ("VISIBILITY", d["vis"]), ("TEMP / DEW", d["temp"]), ("QNH", d["qnh"]), ("OBSERVED", d["time"]))
+    x0 = 32 if mobile else 40
+    if mobile:
+        head = (tx(x0, 46, "WEATHER AT THE GATE", "sm", t["f_head"], ls="title")
+                + tx(x0, 68, "LIRN · NAPLES CAPODICHINO", "sm", t["f_head"]))
+        raw_lines, y = wrap(raw, 42), 102
+    else:
+        head = tx(x0, 48, "WEATHER AT THE GATE · LIRN NAPLES CAPODICHINO", "sm", t["f_head"], ls="title")
+        raw_lines, y = wrap(raw, 80), 84
+    body = [tx(x0, y + 22 * i, s, "sm" if mobile else "md", t["f_text"]) for i, s in enumerate(raw_lines)]
+    y += 22 * len(raw_lines) + 20
+    for i, (lbl, val) in enumerate(cells):
+        if mobile:
+            cx, cy = x0 + (i % 2) * 190, y + (i // 2) * 52
+        else:
+            cx, cy = x0 + i * 164, y
+        body.append(tx(cx, cy, lbl, "sm" if mobile else "xs", t["f_head"], ls="label")
+                    + tx(cx, cy + 22, val, "md", t["f_atc"]))
+    y += (3 * 52 if mobile else 52) + 8
+    foot = (["METAR from aviationweather.gov", "refreshed every 6 hours"] if mobile
+            else ["METAR from aviationweather.gov · refreshed every 6 hours by GitHub Actions"])
+    body += [tx(x0, y + 20 * i, s, "sm" if mobile else "xs", t["f_foot"]) for i, s in enumerate(foot)]
+    H = y + 20 * len(foot) + 18
     cat = d["cat"]
-    badge = ""
     if cat:
         col = CAT_COL[cat]
-        badge = (f'<rect x="{900-40-86}" y="30" width="86" height="26" rx="4" fill="none" stroke="{col}" stroke-width="1.6"/>'
-                 f'<text x="{900-40-43}" y="48" text-anchor="middle" class="m" font-size="13" font-weight="700" fill="{col}">{cat}</text>')
+        bx = W - x0 - 86
+        body.append(f'<rect x="{bx}" y="30" width="86" height="28" rx="{RAD["inner"]}" fill="none" stroke="{col}" stroke-width="1.6"/>'
+                    + tx(bx + 43, 49, cat, "sm", col, anchor="middle", weight=700))
     desc = (f"Latest METAR for Naples Capodichino (LIRN): {raw}. Wind {d['wind']}, visibility {d['vis']}, "
             f"temperature and dew point {d['temp']}, QNH {d['qnh']}, flight category {cat or 'unknown'}. Updated every 6 hours.")
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="900" height="{H}" viewBox="0 0 900 {H}" role="img" aria-labelledby="t d">
-<title id="t">Weather at the gate: Naples Capodichino METAR</title>
-<desc id="d">{esc(desc)}</desc>
-<style>.m{{font-family:{MONO}}}</style>
-{panel}
-<text x="40" y="48" class="m" font-size="13" letter-spacing="3" fill="{t['f_head']}">WEATHER AT THE GATE · LIRN NAPLES CAPODICHINO</text>
-{badge}{raw_t}{''.join(cells)}
-<text x="40" y="{H-26}" class="m" font-size="11" fill="{t['f_foot']}">METAR from aviationweather.gov · refreshed every 6 hours by GitHub Actions</text>
-</svg>
-"""
+    return doc(W, H, "Weather at the gate: Naples Capodichino METAR", desc, bezel(W, H, t, theme == "light") + head + "".join(body))
 
-def esc(s):
-    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+# ============================================== logbook: stats and languages
+METRICS = (("CONTRIBUTIONS", "contributions"), ("COMMITS", "commits"), ("PULL REQUESTS", "prs"),
+           ("ISSUES", "issues"), ("STARS", "stars"), ("PUBLIC REPOS", "repos"))
 
-# ------------------------------------------------------------- skyline
-# GitHub Skyline output (isometric contribution calendar) restyled per theme.
-# Source fills: three floor shades, then the contribution columns, darkest first.
-SKY_FLOOR = ("#222027", "#242128", "#353039")
-SKY_COLS = ("#57202c", "#681d30", "#912c43", "#7a243a", "#b6324e", "#bd294b", "#ff5b75")
-SKY_SRC = Path(__file__).resolve().parents[1] / "assets" / "cinema" / "skyline.svg"
+def lang_mix(s, n=5):
+    langs = sorted(((k, v) for k, v in (s.get("languages") or []) if v > 0), key=lambda kv: -kv[1])
+    total = sum(v for _, v in langs) or 1
+    top = [(k, v / total) for k, v in langs[:n]]
+    rest = 1 - sum(p for _, p in top)
+    return top + ([("Other", rest)] if rest > .005 else [])
 
-def skyline(t, theme, src=SKY_SRC):
-    data = load("contributions")
-    if data:
-        return skyline_from_data(t, data)
-    return skyline_legacy(t, theme, src)
+def logbook(t, theme, mobile=False):
+    W = NARROW if mobile else WIDE
+    s = load("stats") or {}
+    c = load("contributions")
+    if c and "contributions" not in s:
+        s["contributions"] = c["total"]
+    x0 = 24 if mobile else 28
+    stamp = s.get("fetched", "")[:10]
+    upd = ""
+    if stamp:
+        yy, mm, dd = stamp.split("-")
+        upd = f"UPDATED {int(dd)} {MONTHS[int(mm) - 1]}"
+    body = [tx(x0, 38, "LOGBOOK · LAST 12 MONTHS", "sm", t["neon"], ls="title")]
+    if upd and not mobile:
+        body.append(tx(W - x0, 38, upd, "xs", t["muted"], anchor="end", ls="label"))
+    for i, (lbl, key) in enumerate(METRICS):
+        val = s.get(key)
+        val = str(val) if isinstance(val, int) else "-"
+        if mobile:
+            cx, cy = x0 + (i % 2) * 200, 76 + (i // 2) * 66
+        else:
+            cx, cy = x0 + i * 144, 80
+        body.append(tx(cx, cy, lbl, "sm" if mobile else "xs", t["muted"], ls="label")
+                    + tx(cx, cy + 38, val, "xl", t["ink"], weight=700))
+    y = (76 + 3 * 66 - 6) if mobile else 146
+    body.append(f'<line x1="{x0}" y1="{y}" x2="{W-x0}" y2="{y}" stroke="{t["rule"]}"/>')
+    basis = "BY CODE SIZE" if s.get("basis") == "bytes" else "BY REPOSITORY"
+    body.append(tx(x0, y + 30, f"LANGUAGES · {basis}", "sm" if mobile else "xs", t["muted"], ls="label"))
+    mix = lang_mix(s)
+    bar_y, bar_w = y + 44, W - 2 * x0
+    cx = x0
+    body.append(f'<clipPath id="bar"><rect x="{x0}" y="{bar_y}" width="{bar_w}" height="14" rx="{RAD["inner"]}"/></clipPath><g clip-path="url(#bar)">')
+    for i, (name, p) in enumerate(mix):
+        w = bar_w * p
+        body.append(f'<rect x="{cx:.1f}" y="{bar_y}" width="{max(w-2, 1):.1f}" height="14" fill="{t["lang"][i]}"/>')
+        cx += w
+    body.append("</g>")
+    ly = bar_y + 44
+    for i, (name, p) in enumerate(mix):
+        if mobile:
+            lx, lyy = x0 + (i % 2) * 200, ly + (i // 2) * 26
+        else:
+            lx, lyy = x0 + (i % 3) * 290, ly + (i // 3) * 28
+        body.append(f'<rect x="{lx}" y="{lyy-11}" width="12" height="12" rx="2" fill="{t["lang"][i]}"/>'
+                    + tx(lx + 20, lyy, f"{name} {p*100:.0f}%", "sm", t["ink"]))
+    rows = (len(mix) + (1 if mobile else 2)) // (2 if mobile else 3)
+    H = ly + rows * (26 if mobile else 28) + (36 if mobile and upd else 8)
+    if mobile and upd:
+        body.append(tx(x0, H - 22, upd, "sm", t["muted"], ls="label"))
+    frame = f'<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="{RAD["panel"]}" fill="{t["bg"]}" stroke="{t["edge"]}"/>'
+    desc = ("Logbook for the last 12 months: " + ", ".join(f"{lbl.lower()} {s.get(k, 'unknown')}" for lbl, k in METRICS)
+            + ". Languages in public repositories, " + basis.lower() + ": "
+            + ", ".join(f"{n} {p*100:.0f} percent" for n, p in mix) + ". Refreshed every 6 hours.")
+    return doc(W, H, "Logbook: GitHub activity and language mix", desc, frame + "".join(body))
 
-def skyline_legacy(t, theme, src=SKY_SRC):
-    raw = src.read_text(encoding="utf-8")
-    body = raw[raw.index("<g>") + 3: raw.index("</g>")]
-    for old, new in zip(SKY_FLOOR + SKY_COLS, t["k_floor"] + t["k_cols"]):
-        body = body.replace(f'fill="{old}"', f'fill="{new}"')
-    sub = raw[raw.rindex('font-size="22"'):]
-    sub = sub[sub.index(">") + 1: sub.index("</text>")]
-    frame = (f'<rect x=".5" y=".5" width="849" height="184" rx="10" fill="{t["bg"]}" stroke="{t["rule"]}"/>')
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 185" width="850" height="185" role="img" aria-labelledby="t d">
-<title id="t">Contribution skyline</title>
-<desc id="d">Isometric view of the public GitHub contribution calendar, {sub}. Taller columns mean more contributions that day.</desc>
-<style>.m{{font-family:{MONO}}}</style>
-{frame}
-<g>{body}</g>
-<text class="m" x="30" y="36" font-size="13" letter-spacing="2.5" fill="{t['neon']}">FLIGHT LOG · CONTRIBUTION SKYLINE</text>
-<text class="m" x="30" y="166" font-size="13" letter-spacing="1" fill="{t['muted']}">{sub}</text>
-</svg>
-"""
+# ============================================================ ATIS (quote)
+QUOTES = [  # text, author  (attributions checked against primary sources)
+    ("Simplicity is prerequisite for reliability.", "Edsger W. Dijkstra"),
+    ("Security is a process, not a product.", "Bruce Schneier"),
+    ("Aviate, navigate, communicate.", "pilot's order of priorities"),
+    ("Trust, but verify.", "Russian proverb"),
+    ("Program testing can be used to show the presence of bugs, but never to show their absence.", "Edsger W. Dijkstra"),
+    ("Chi va piano va sano e va lontano.", "Neapolitan and Italian proverb"),
+    ("Premature optimization is the root of all evil.", "Donald Knuth"),
+    ("Given enough eyeballs, all bugs are shallow.", "Eric S. Raymond"),
+]
+PHONETIC = ("ALFA BRAVO CHARLIE DELTA ECHO FOXTROT GOLF HOTEL INDIA JULIETT KILO LIMA MIKE NOVEMBER "
+            "OSCAR PAPA QUEBEC ROMEO SIERRA TANGO UNIFORM VICTOR WHISKEY XRAY YANKEE ZULU").split()
 
-def skyline_from_data(t, data):
-    """Isometric contribution calendar: weeks run right and away, days run toward the viewer."""
-    weeks = data["weeks"]
+def atis(t, theme, mobile=False, today=None):
+    W = NARROW if mobile else WIDE
+    today = today or datetime.now(timezone.utc).date()
+    n = today.toordinal()
+    text, who = QUOTES[n % len(QUOTES)]
+    letter = PHONETIC[n % len(PHONETIC)]
+    x0 = 24 if mobile else 28
+    lines = wrap(f"“{text}”", 30 if mobile else 66)
+    body = [tx(x0, 38, "NAPLES ATIS · INFORMATION " + letter, "sm", t["neon"], ls="title")]
+    body += [tx(x0, 78 + 30 * i, s, "lg", t["ink"], cls="s", italic=True) for i, s in enumerate(lines)]
+    y = 78 + 30 * len(lines) + 4
+    body.append(tx(x0, y, f"— {who}", "sm", t["terra"]))
+    H = y + 26
+    frame = f'<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="{RAD["panel"]}" fill="{t["bg"]}" stroke="{t["edge"]}"/>'
+    return doc(W, H, f"Naples ATIS, information {letter.title()}: quote of the day",
+               f"“{text}” {who}. A new quote and ATIS letter every day.", frame + "".join(body))
+
+# =============================================================== skyline
+def skyline(t, theme, mobile=False):
+    W, H = (NARROW, 196) if mobile else (WIDE, 196)
+    data = load("contributions") or {"user": "Denis7Kom", "total": 0, "from": "", "to": "", "weeks": [[0] * 7]}
+    weeks = data["weeks"][-26:] if mobile else data["weeks"]
     peak = max([c for w in weeks for c in w] + [1])
     WX, WY, DX, DY, TW = 12.0, -1.4, 7.0, 4.0, 12.0
-    ox, oy = 92, 146
+    span = len(weeks) * WX + 7 * DX
+    ox, oy = (W - span) / 2, 156
     cols = t["k_cols"]
     faces = {1: (cols[0], cols[1], cols[2]), 2: (cols[3], cols[1], cols[4]),
              3: (cols[3], cols[4], cols[5]), 4: (cols[5], cols[4], cols[6])}
@@ -568,33 +737,56 @@ def skyline_from_data(t, data):
             parts.append(f'<path fill="{left}" d="M{x:.1f} {y:.1f}v-{h:.1f}l{DX} {DY}v{h:.1f}z"/>'
                          f'<path fill="{front}" d="M{x+DX:.1f} {y+DY:.1f}v-{h:.1f}l{TW} {WY}v{h:.1f}z"/>'
                          f'<path fill="{top}" d="M{x:.1f} {y-h:.1f}l{TW} {WY} {DX} {DY} -{TW} {-WY}z"/>')
-    sub = f"{data['user']} · {data['from']} → {data['to']} · {data['total']} contributions"
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 185" width="850" height="185" role="img" aria-labelledby="t d">
-<title id="t">Contribution skyline</title>
-<desc id="d">Isometric view of the public GitHub contribution calendar, {sub}. Taller columns mean more contributions that day. Rebuilt weekly.</desc>
-<style>.m{{font-family:{MONO}}}</style>
-<rect x=".5" y=".5" width="849" height="184" rx="10" fill="{t['bg']}" stroke="{t['rule']}"/>
-<g>{''.join(parts)}</g>
-<text class="m" x="30" y="36" font-size="13" letter-spacing="2.5" fill="{t['neon']}">FLIGHT LOG · CONTRIBUTION SKYLINE</text>
-<text class="m" x="30" y="58" font-size="12" letter-spacing="1" fill="{t['muted']}">{sub}</text>
-</svg>
-"""
+    x0 = 24 if mobile else 28
+    if mobile:
+        sub = f"{data['total']} contributions · last 26 weeks"
+    else:
+        sub = f"{data['user']} · {data['from']} → {data['to']} · {data['total']} contributions"
+    desc_sub = f"{data['user']}, {data['from']} to {data['to']}, {data['total']} contributions"
+    return doc(W, H, "Contribution skyline",
+               f"Isometric view of the public GitHub contribution calendar, {desc_sub}"
+               f"{', last 26 weeks shown' if mobile else ''}. Taller columns mean more contributions that day.",
+               f'<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="{RAD["panel"]}" fill="{t["bg"]}" stroke="{t["edge"]}"/>'
+               f'<g>{"".join(parts)}</g>'
+               + tx(x0, 38, "FLIGHT LOG · CONTRIBUTION SKYLINE", "sm", t["neon"], ls="title")
+               + tx(x0, 60, sub, "sm" if mobile else "xs", t["muted"]))
 
-# ------------------------------------------------------------- main
+# ================================================================== checks
+def check_type(svg, mobile):
+    """Fail if any text in a layout is smaller than that layout's floor."""
+    floor = MOBILE_MIN if mobile else FS["xs"]
+    sizes = [float(x) for x in re.findall(r'font-size="([\d.]+)"', svg)]
+    return [z for z in sizes if z < floor]
+
+# ==================================================================== main
+PANELS = (("boarding-pass", boarding_pass), ("radar", radar), ("ratings", ratings), ("strips", strip_bay),
+          ("radio", radio), ("metar", metar), ("logbook", logbook), ("atis", atis), ("skyline", skyline))
+
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     out.mkdir(parents=True, exist_ok=True)
-    failures = []
+    failures, count = [], 0
     for theme, t in T.items():
-        for fg, bg, need in text_pairs(t):
+        for fg, bg, need in colour_pairs(t):
             ratio = contrast(fg, bg)
             if ratio < need:
                 failures.append(f"{theme}: {fg} on {bg} = {ratio:.2f} < {need}")
-        for name, fn in (("boarding-pass", boarding_pass), ("radar", radar), ("strips", strip_bay), ("radio", radio), ("skyline", skyline), ("ratings", ratings), ("metar", metar)):
-            (out / f"{name}-{theme}.svg").write_text(fn(t, theme), encoding="utf-8")
+        for name, fn in PANELS:
+            for mobile in (False, True):
+                svg = fn(t, theme, mobile=mobile)
+                try:
+                    ET.fromstring(svg)
+                except ET.ParseError as e:
+                    failures.append(f"{name} {theme}: invalid SVG ({e})")
+                small = check_type(svg, mobile)
+                if small:
+                    failures.append(f"{name} {theme} {'mobile' if mobile else 'wide'}: text below the floor {sorted(set(small))}")
+                suffix = f"-mobile-{theme}" if mobile else f"-{theme}"
+                (out / f"{name}{suffix}.svg").write_text(svg, encoding="utf-8")
+                count += 1
     if failures:
-        sys.exit("WCAG contrast check failed:\n" + "\n".join(failures))
-    print(f"wrote 14 SVGs to {out}, all text colours pass WCAG AA (4.5:1)")
+        sys.exit("Design check failed:\n" + "\n".join(failures))
+    print(f"wrote {count} SVGs to {out}: contrast passes WCAG AA, type passes the size floor")
 
 if __name__ == "__main__":
     main()

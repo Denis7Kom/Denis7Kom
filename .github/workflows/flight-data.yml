@@ -1,6 +1,6 @@
 name: Flight data
 # Refreshes the live parts of the profile artwork: the LIRN METAR panel, the
-# VATSIM strip (hours, online status, last session) and
+# logbook (activity, stars, languages), the ATIS quote of the day, the VATSIM strip (hours, online status, last session) and
 # the contribution skyline. (gh-skyline STL output is ~29 MB, so the 3D model
 # is not refreshed automatically: it would bloat the repository every week.) Each source fails independently and keeps its
 # previous data.
@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: '23 */6 * * *'
   workflow_dispatch:
+  push:  # redraw right after a design change lands on main
+    branches: [main]
+    paths:
+      - '.github/scripts/profile_art.py'
+      - '.github/scripts/fetch_flight_data.py'
   pull_request:
     paths:
       - '.github/scripts/profile_art.py'
