@@ -38,8 +38,9 @@ MOBILE_MIN = FS["sm"]                                     # smallest type in the
 # motion: two characters, like the profile itself.
 #   moscow = exact and digital: constant speed or hard steps, like a departures board
 #   naples = soft arrival: fast start, long calm finish (easeOutQuart), like a wave on the shore
-EASE = dict(moscow="linear", tick="steps(2)", naples="cubic-bezier(.25,1,.5,1)")
-DUR = dict(reveal=.6, stagger=.2, blink=.5)               # seconds
+EASE = dict(moscow="linear", tick="steps(2)", naples="cubic-bezier(.25,1,.5,1)",
+            snap="cubic-bezier(.34,1.56,.64,1)")           # easeOutBack: a 2-3 px overshoot, a strip clicking into its holder
+DUR = dict(reveal=.6, stagger=.2, blink=.5, flap=.5, flap_step=.05, roll=.9, roll_step=.06, snap=.5, snap_step=.08)  # seconds
 # motion budget, checked on every build:
 #   * appear once, then rest: only the cards in LOOP_CARDS may loop, and each with one rhythm
 #   * a CSS reveal ends by REVEAL_END; a SMIL story (plane, climb-out, typed radio) plays once, by STORY_END
@@ -175,6 +176,42 @@ def legend(x, y, cols, text_col, fs="xs", anchor_end=False):
 SLIDE = (f".in{{animation:in {DUR['reveal']}s {EASE['naples']} both}} "
          "@keyframes in{from{transform:translateX(-24px)}to{transform:none}}")  # moves only: never hidden
 
+def reel(x, y, s, fs, fill, kind, delay=0.0, step=0.0, anchor=None, weight=None, cls="m"):
+    """Characters on reels, clipped to one line: a split-flap board (kind="flap", Moscow: hard steps)
+    or an odometer (kind="roll", Naples: one soft roll). The resting state is the real text, so with
+    reduced motion or no animation the right value shows; the reel only runs on the way in."""
+    size = FS[fs] if isinstance(fs, str) else fs
+    a, L = adv(size), round(size * 1.1, 1)
+    k = 5 if kind == "flap" else 6
+    if anchor == "end":
+        x -= len(s) * a
+    elif anchor == "middle":
+        x -= len(s) * a / 2
+    cid = f"r{int(x)}x{int(y)}"
+    out = [f'<clipPath id="{cid}"><rect x="{x - 2:.1f}" y="{y - size * .86:.1f}" width="{len(s) * a + 4:.1f}" height="{size * 1.08:.1f}"/></clipPath>',
+           f'<g clip-path="url(#{cid})">']
+    for i, ch in enumerate(s):
+        cx = round(x + i * a, 1)
+        if ch == " ":
+            continue
+        if ch.isdigit():
+            prev = [str((int(ch) - j) % 10) for j in range(1, k)]
+        elif ch.isalpha():
+            prev = [chr(65 + (ord(ch) * 7 + i * 13 + j * 11) % 26) for j in range(1, k)]
+        else:
+            prev = [ch] * (k - 1)
+        glyphs = tx(cx, y, ch, fs, fill, cls=cls, weight=weight) + "".join(
+            tx(cx, round(y - j * L, 1), g, fs, fill, cls=cls, weight=weight) for j, g in enumerate(prev, 1))
+        out.append(f'<g class="{kind}{k}" style="--d:{(k - 1) * L:.0f}px;animation-delay:{delay + i * step:.2f}s">{glyphs}</g>')
+    out.append("</g>")
+    return "".join(out)
+
+def reel_css(kind):
+    k = 5 if kind == "flap" else 6
+    dur, ease = (DUR["flap"], f"steps({k - 1})") if kind == "flap" else (DUR["roll"], EASE["naples"])
+    return (f".{kind}{k}{{animation:{kind}{k} {dur}s {ease} both}} "
+            f"@keyframes {kind}{k}{{from{{transform:translateY(var(--d))}}}} ")
+
 SHADOW = ('<filter id="sh" x="-2%" y="-20%" width="104%" height="160%">'
           '<feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".18"/></filter>')
 
@@ -207,8 +244,7 @@ BP_TITLE = "Boarding pass, flight DEN 777, Moscow SVO to Naples NAP"
 BP_DESC = ("Passenger Denis Komarov. Class: application security and secure development lifecycle (AppSec, SSDLC). "
            "Gate: open to work. Seat: internship or junior role, or freelance. "
            "A small aircraft flies once along the route from Moscow to Naples.")
-BP_STYLE = (".route{stroke-dasharray:4 7} "   # the plane is the motion here; the route stays still
-            f".gate{{animation:gate {DUR['blink']}s {EASE['tick']} 3}} @keyframes gate{{50%{{opacity:.45}}}}")  # board flicker, then rest
+BP_STYLE = ".route{stroke-dasharray:4 7} " + reel_css("flap")   # route still; SVO, NAP and the gate flip in like a departures board
 PLANE = "M0-4 L14 0 L0 4 L3 0Z M2-1 L-6-9 L-2-9 L8-1Z M2 1 L-6 9 L-2 9 L8 1Z"
 
 def boarding_pass(t, theme, mobile=False):
@@ -228,7 +264,8 @@ def boarding_pass(t, theme, mobile=False):
             f'<rect x="4" y="4" width="{W-8}" height="6" fill="{t["red"]}"/>',
             tx(28, 42, "BOARDING PASS", "sm", t["muted"], ls="label"),
             tx(R, 42, "FLIGHT DEN 777", "sm", t["neon"], anchor="end", ls="label"),
-            tx(26, 126, "SVO", "hero", t["ink"], weight=700), tx(R, 126, "NAP", "hero", t["ink"], anchor="end", weight=700),
+            reel(26, 126, "SVO", "hero", t["ink"], "flap", 0, DUR["flap_step"], weight=700),
+            reel(R, 126, "NAP", "hero", t["ink"], "flap", .2, DUR["flap_step"], anchor="end", weight=700),
             tx(28, 152, "MOSCOW · PRECISION", "sm", t["neon"], ls="label"),
             tx(R, 152, "Napoli · craft", "md", t["terra"], cls="s", anchor="end", italic=True),
             f'<line x1="28" y1="176" x2="{R}" y2="176" stroke="{t["rule"]}"/>',
@@ -236,7 +273,8 @@ def boarding_pass(t, theme, mobile=False):
         for (lbl, val, x, y, cls) in (("PASSENGER", "DENIS KOMAROV", 28, 204, ""), ("CLASS", "APPSEC · SSDLC", 228, 204, ""),
                                       ("GATE", "OPEN TO WORK", 28, 262, "gate"), ("SEAT", "INTERN · JUNIOR", 228, 262, "")):
             body.append(tx(x, y, lbl, "sm", t["muted"], ls="label"))
-            body.append(tx(x, y + 24, val, "md", t["neon"] if cls else t["ink"], cls=f"m {cls}".strip()))
+            body.append(reel(x, y + 24, val, "md", t["neon"], "flap", .4, DUR["flap_step"]) if cls
+                        else tx(x, y + 24, val, "md", t["ink"]))
         body.append(tx(228, 306, "or FREELANCE", "sm", t["muted"]))
         stub = [f'<line x1="4" y1="{stub_y}" x2="{W-4}" y2="{stub_y}" stroke="{t["muted"]}" stroke-dasharray="3 6"/>',
                 f'<rect x="4" y="{stub_y+4}" width="{W-8}" height="{H-stub_y-16}" fill="{t["stub"]}"/>',
@@ -251,7 +289,8 @@ def boarding_pass(t, theme, mobile=False):
             f'<rect x="4" y="4" width="{W-8}" height="6" fill="{t["red"]}"/>',
             tx(36, 44, "BOARDING PASS · CARTA D'IMBARCO", "xs", t["muted"], ls="title"),
             tx(636, 44, "FLIGHT DEN 777", "sm", t["neon"], anchor="end", ls="label"),
-            tx(36, 168, "SVO", "hero", t["ink"], weight=700), tx(636, 168, "NAP", "hero", t["ink"], anchor="end", weight=700),
+            reel(36, 168, "SVO", "hero", t["ink"], "flap", 0, DUR["flap_step"], weight=700),
+            reel(636, 168, "NAP", "hero", t["ink"], "flap", .2, DUR["flap_step"], anchor="end", weight=700),
             tx(38, 194, "MOSCOW · PRECISION", "xs", t["neon"], ls="title"),
             tx(636, 194, "Napoli · craft", "md", t["terra"], cls="s", anchor="end", italic=True),
             f'<line x1="36" y1="218" x2="636" y2="218" stroke="{t["rule"]}"/>',
@@ -259,7 +298,8 @@ def boarding_pass(t, theme, mobile=False):
         for (lbl, val, x, cls) in (("PASSENGER", "DENIS KOMAROV", 36, ""), ("CLASS", "APPSEC · SSDLC", 196, ""),
                                    ("GATE", "OPEN TO WORK", 352, "gate"), ("SEAT", "INTERN · JUNIOR", 490, "")):
             body.append(tx(x, 240, lbl, "xs", t["muted"], ls="label"))
-            body.append(tx(x, 262, val, "md", t["neon"] if cls else t["ink"], cls=f"m {cls}".strip()))
+            body.append(reel(x, 262, val, "md", t["neon"], "flap", .4, DUR["flap_step"]) if cls
+                        else tx(x, 262, val, "md", t["ink"]))
         body.append(tx(490, 280, "or FREELANCE", "xs", t["muted"]))
         stub = [f'<line x1="668" y1="4" x2="668" y2="{H-8}" stroke="{t["muted"]}" stroke-dasharray="3 6"/>',
                 f'<rect x="672" y="4" width="228" height="{H-12}" fill="{t["stub"]}"/>',
@@ -571,7 +611,7 @@ def strip_bay(t, theme, mobile=False):
             h = 64
         if theme == "light":  # metal holder rails of a daylight strip board
             rails.append(f'<rect x="{x0-8}" y="{y-3}" width="{W-2*x0+16}" height="2" fill="{t["rail"]}"/>')
-        g = [f'<g class="in" style="animation-delay:{i*.2:.1f}s">',
+        g = [f'<g class="snap" style="animation-delay:{i * DUR["snap_step"]:.2f}s">',
              f'<rect x="{x0}" y="{y}" width="{W-2*x0}" height="{h}" rx="{RAD["inner"]}" fill="{t["s_strip"]}"{sh}/>',
              f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{PAPER[band]}"/>',
              tx(x0 + 24, y + 30, name, "lg", t["s_ink"], weight=700),
@@ -599,7 +639,8 @@ def strip_bay(t, theme, mobile=False):
         head = (tx(28, 38, "WHERE I FLY AND CONTROL", "sm", t["s_title"], ls="title")
                 + tx(872, 38, "paper strips: the classic of every tower", "md", t["s_note"], cls="s", anchor="end", italic=True))
     desc = " ".join(f"{n}: {r}; {d.replace(' · ', ', ')}." for _, n, r, d in strips) + (f" {status_desc}" if status_desc else "")
-    style = SLIDE + f" .pulse{{animation:pulse {DUR['blink']}s {EASE['tick']} 3}} @keyframes pulse{{50%{{opacity:.25}}}}"   # online: three ticks, then steady
+    style = (f".snap{{animation:snap {DUR['snap']}s {EASE['snap']} both}} "   # slide in, click into the holder
+             "@keyframes snap{from{transform:translateX(-24px)}to{transform:none}}") + f" .pulse{{animation:pulse {DUR['blink']}s {EASE['tick']} 3}} @keyframes pulse{{50%{{opacity:.25}}}}"   # online: three ticks, then steady
     return doc(W, H, "Flight progress strips: where I fly and control", desc,
                f'<defs>{SHADOW}</defs><rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["s_bg"]}"/>{head}{"".join(rails)}{"".join(rows)}',
                style)
@@ -625,7 +666,14 @@ def radio(t, theme, mobile=False):
     total = start + sum(len(c) * TYPE_S + .25 for _, _, c, _ in plan)
     t0 = start
     cw = adv(FS[fs])
+    segs, speaker = [], ""   # (from, to, callsign, role): who holds the push-to-talk, for the meter
     for who, role, chunk, yy in plan:
+        end = t0 + len(chunk) * TYPE_S
+        if not who and segs:      # a wrapped line is the same transmission: keep the button pressed
+            segs[-1] = (segs[-1][0], end, speaker, role)
+        else:
+            speaker = who
+            segs.append((t0, end, speaker, role))
         col = t["f_pilot"] if role == "pilot" else t["f_atc"]
         w = round(cw * len(chunk) + 12)
         dur, k = len(chunk) * TYPE_S, len(chunk)
@@ -640,12 +688,56 @@ def radio(t, theme, mobile=False):
     H = y + 18
     transcript = " ".join(f"{w}: {x}" for w, _, x in LINES)
     head = (f'<circle cx="{who_x+4}" cy="46" r="6" fill="{t["f_live"]}" class="live"/>'
-            + tx(who_x + 20, 51, "FIUMICINO DELIVERY", "sm", t["f_head"], ls="title"))
+            + tx(who_x + 20, 51, "FIUMICINO DELIVERY", "sm", t["f_head"], ls="title")
+            + ptt_meter(W - who_x, 51, segs, total, t))
     return doc(W, H, "Radio exchange with Fiumicino Delivery: IFR clearance to Junior Developer",
                f"{transcript} The text is typed once, line by line.",
                f'<defs><clipPath id="pc"><rect x="12" y="12" width="{W-24}" height="{H-24}" rx="{RAD["inner"]}"/></clipPath></defs>'
                f'{bezel(W, H, t, theme == "light")}{head}<g clip-path="url(#pc)">{"".join(rows)}</g>',
                f".live{{animation:b 1.2s {EASE['tick']} infinite}} @keyframes b{{50%{{opacity:.35}}}}")   # on air: the second looping card
+
+def ptt_meter(x_end, y, segs, total, t, bars=9):
+    """Push-to-talk meter: a voice meter that moves only while someone transmits, coloured and
+    labelled by who holds the button, then rests on STANDBY. One SMIL story, synced to the typing."""
+    def key(sec):
+        return f"{min(sec / total, 1):.4f}"
+    # label: who transmits now; resting state (and the end) is STANDBY
+    calls = sorted({c for _, _, c, _ in segs})
+    lab_x = x_end - bars * 6 - 10
+    out = []
+    for name in calls + ["STANDBY"]:
+        on = [(a, b) for a, b, c, _ in segs if c == name]
+        if name == "STANDBY":
+            vals, kts = ["1"], ["0"]
+            for a, b, _, _ in segs:
+                vals += ["0", "1"]; kts += [key(a), key(b)]
+        else:
+            vals, kts = ["0"], ["0"]
+            for a, b in on:
+                vals += ["1", "0"]; kts += [key(a), key(b)]
+        col = t["f_head"] if name == "STANDBY" else (t["f_pilot"] if any(r == "pilot" for _, _, c, r in segs if c == name) else t["f_atc"])
+        anim = (f'<animate attributeName="opacity" dur="{total:.2f}s" calcMode="discrete" fill="freeze" '
+                f'values="{";".join(vals)}" keyTimes="{";".join(kts)}"/>')
+        out.append(tx(lab_x, y, name, "sm", col, anchor="end",
+                      extra="" if name == "STANDBY" else ' opacity="0"').replace("</text>", anim + "</text>"))
+    # bars: deterministic "voice" heights while a line is spoken, flat between lines
+    for i in range(bars):
+        bx = x_end - (bars - i) * 6
+        vals, kts = ["2"], ["0"]
+        for a, b, _, _ in segs:
+            n = max(2, int((b - a) / .12))
+            for j in range(n):
+                tt = a + (b - a) * j / n
+                vals.append(str(4 + (i * 7 + j * 5 + int(a * 10)) % 13)); kts.append(key(tt))
+            vals.append("2"); kts.append(key(b))
+        if kts[-1] != "1.0000":   # linear SMIL needs its last key at 1
+            vals.append("2"); kts.append("1")
+        hs = ";".join(vals); ys = ";".join(str(round(y - 7 - int(v) / 2, 1)) for v in vals)
+        kt = ";".join(kts)
+        out.append(f'<rect x="{bx}" y="{y - 8}" width="3" height="2" rx="1" fill="{t["f_head"]}">'
+                   f'<animate attributeName="height" dur="{total:.2f}s" fill="freeze" values="{hs}" keyTimes="{kt}"/>'
+                   f'<animate attributeName="y" dur="{total:.2f}s" fill="freeze" values="{ys}" keyTimes="{kt}"/></rect>')
+    return "".join(out)
 
 # ================================================================== METAR
 def decode_metar(raw):
@@ -677,6 +769,25 @@ def decode_metar(raw):
                   else "MVFR" if ceil <= 3000 or vis <= 8000 else "VFR")
     return out
 
+def windsock(x, y, raw, t):
+    """Top view of the field windsock: it points downwind and fills with speed (limp when calm,
+    straight out from 15 kt). On arrival it swings from limp into the observed wind once."""
+    m = re.search(r"\b(\d{3}|VRB)(\d{2,3})(?:G\d{2,3})?KT\b", raw)
+    if not m:
+        return ""
+    vrb, kt = m.group(1) == "VRB", int(m.group(2))
+    down = 180 if vrb or kt == 0 else (int(m.group(1)) + 180) % 360
+    fill = .35 if kt == 0 else .45 + .55 * min(kt, 15) / 15
+    stripes, n, L = [], 5, 26
+    for i in range(n):   # a cone from the mouth (wide) to the tail, alternating bands
+        x0, x1 = L * i / n, L * (i + 1) / n
+        h0, h1 = 6 - 3 * i / n, 6 - 3 * (i + 1) / n
+        col = t["f_live"] if i % 2 == 0 else t["f_text"]
+        stripes.append(f'<path d="M{x0:.1f} {-h0:.1f}L{x1:.1f} {-h1:.1f}L{x1:.1f} {h1:.1f}L{x0:.1f} {h0:.1f}Z" fill="{col}"/>')
+    ring = f'<circle cx="{x}" cy="{y}" r="{L + 4}" fill="none" stroke="{t["f_foot"]}" stroke-dasharray="2 4" opacity=".6"/>'
+    return (ring + f'<g transform="translate({x} {y}) rotate({down - 90}) scale({fill:.2f} 1)">'
+            f'<g class="sock">{"".join(stripes)}</g></g><circle cx="{x}" cy="{y}" r="2.5" fill="{t["f_head"]}"/>')
+
 def metar(t, theme, mobile=False):
     W = NARROW if mobile else WIDE
     data = load("metar")
@@ -706,14 +817,18 @@ def metar(t, theme, mobile=False):
     body += [tx(x0, y + 20 * i, s, "sm" if mobile else "xs", t["f_foot"]) for i, s in enumerate(foot)]
     H = y + 20 * len(foot) + 18
     cat = d["cat"]
+    # wide: beside the category badge; mobile: the free sixth cell of the grid
+    body.append(windsock(x0 + 190 + 40, y - 3 * 52 - 8 + 2 * 52 + 12, raw, t) if mobile else windsock(W - x0 - 86 - 44, 45, raw, t))
     if cat:
         col = CAT_COL[cat]
         bx = W - x0 - 86
         body.append(f'<rect x="{bx}" y="30" width="86" height="28" rx="{RAD["inner"]}" fill="none" stroke="{col}" stroke-width="1.6"/>'
                     + tx(bx + 43, 49, cat, "sm", col, anchor="middle", weight=700))
     desc = (f"Latest METAR for Naples Capodichino (LIRN): {raw}. Wind {d['wind']}, visibility {d['vis']}, "
-            f"temperature and dew point {d['temp']}, QNH {d['qnh']}, flight category {cat or 'unknown'}. Updated every 6 hours.")
-    return doc(W, H, "Weather at the gate: Naples Capodichino METAR", desc, bezel(W, H, t, theme == "light") + head + "".join(body))
+            f"temperature and dew point {d['temp']}, QNH {d['qnh']}, flight category {cat or 'unknown'}. "
+            "A windsock seen from above points downwind and fills with the wind. Updated every 6 hours.")
+    return doc(W, H, "Weather at the gate: Naples Capodichino METAR", desc, bezel(W, H, t, theme == "light") + head + "".join(body),
+               f".sock{{animation:sock 1.2s {EASE['naples']} both}} @keyframes sock{{from{{transform:rotate(-40deg) scaleX(.35)}}}}")
 
 # ============================================== logbook: stats and languages
 METRICS = (("CONTRIBUTIONS", "contributions"), ("COMMITS", "commits"), ("PULL REQUESTS", "prs"),
@@ -749,7 +864,7 @@ def logbook(t, theme, mobile=False):
         else:
             cx, cy = x0 + i * 144, 80
         body.append(tx(cx, cy, lbl, "sm" if mobile else "xs", t["muted"], ls="label")
-                    + tx(cx, cy + 38, val, "xl", t["ink"], weight=700))
+                    + reel(cx, cy + 38, val, "xl", t["ink"], "roll", i * DUR["roll_step"], .04, weight=700))
     y = (76 + 3 * 66 - 6) if mobile else 146
     body.append(f'<line x1="{x0}" y1="{y}" x2="{W-x0}" y2="{y}" stroke="{t["rule"]}"/>')
     basis = "BY CODE SIZE" if s.get("basis") == "bytes" else "BY REPOSITORY"
@@ -779,7 +894,7 @@ def logbook(t, theme, mobile=False):
     desc = ("Logbook for the last 12 months: " + ", ".join(f"{lbl.lower()} {s.get(k, 'unknown')}" for lbl, k in METRICS)
             + ". Languages in public repositories, " + basis.lower() + ": "
             + ", ".join(f"{n} {p*100:.0f} percent" for n, p in mix) + ". Refreshed every 6 hours.")
-    return doc(W, H, "Logbook: GitHub activity and language mix", desc, frame + "".join(body))
+    return doc(W, H, "Logbook: GitHub activity and language mix", desc, frame + "".join(body), reel_css("roll"))
 
 # ============================================================ ATIS (quote)
 QUOTES = [  # text, author  (attributions checked against primary sources)
@@ -825,7 +940,10 @@ def skyline(t, theme, mobile=False):
     faces = {1: (cols[0], cols[1], cols[2]), 2: (cols[3], cols[1], cols[4]),
              3: (cols[3], cols[4], cols[5]), 4: (cols[5], cols[4], cols[6])}
     parts = []
+    rise = 1.0 / max(len(weeks), 1)                 # the city rises week by week, oldest first, within REVEAL_END
     for w in range(len(weeks) - 1, -1, -1):        # far weeks first
+        gx, gy = ox + w * WX + 7 * DX, oy + w * WY + 7 * DY
+        parts.append(f'<g class="rise" style="transform-origin:{gx:.0f}px {gy:.0f}px;animation-delay:{w * rise:.2f}s">')
         for d, c in enumerate(weeks[w]):            # back days first
             x, y = ox + w * WX + d * DX, oy + w * WY + d * DY
             if c == 0:
@@ -837,6 +955,7 @@ def skyline(t, theme, mobile=False):
             parts.append(f'<path fill="{left}" d="M{x:.1f} {y:.1f}v-{h:.1f}l{DX} {DY}v{h:.1f}z"/>'
                          f'<path fill="{front}" d="M{x+DX:.1f} {y+DY:.1f}v-{h:.1f}l{TW} {WY}v{h:.1f}z"/>'
                          f'<path fill="{top}" d="M{x:.1f} {y-h:.1f}l{TW} {WY} {DX} {DY} -{TW} {-WY}z"/>')
+        parts.append("</g>")
     x0 = 24 if mobile else 28
     if mobile:
         sub = f"{data['total']} contributions · last 26 weeks"
@@ -849,7 +968,8 @@ def skyline(t, theme, mobile=False):
                f'<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="{RAD["panel"]}" fill="{t["bg"]}" stroke="{t["edge"]}"/>'
                f'<g>{"".join(parts)}</g>'
                + tx(x0, 38, "FLIGHT LOG · CONTRIBUTION SKYLINE", "sm", t["neon"], ls="title")
-               + tx(x0, 60, sub, "sm" if mobile else "xs", t["muted"]))
+               + tx(x0, 60, sub, "sm" if mobile else "xs", t["muted"]),
+               f".rise{{animation:rise .45s {EASE['naples']} both}} @keyframes rise{{from{{transform:scaleY(.25)}}}}")
 
 # ================================================================== checks
 def check_type(svg, mobile):
