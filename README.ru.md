@@ -23,7 +23,7 @@
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/radar-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/radar-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/radar-light.svg">
-  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Радар захода вокруг аэропорта Неаполя, полоса 05/23. Каждая цель на экране — проект. VS01 VibeShop: завершён, лидер команды, Java и MySQL. AU02 Appunti Unisa: завершён, правила безопасности в Firestore. FD03 FantaD: завершён, вход и PKCE, React Native и Supabase. AV04 denis-aviation: в работе, один, WebGL и Firebase. BN06 BINARIO: завершён, один, гид по поездам Италии на трёх языках, Three.js. SB05 Spring Boot: изучаю, набор высоты.">
+  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Радар захода вокруг аэропорта Неаполя, полоса 05/23. Каждая цель на экране — проект; чем ближе к аэропорту, тем свежее моя работа над ним (кольца: 1, 2, 4 и 8 месяцев). VS01 VibeShop: завершён, лидер команды, Java и MySQL. AU02 Appunti Unisa: завершён, правила безопасности в Firestore. FD03 FantaD: завершён, вход и PKCE, React Native и Supabase. AV04 denis-aviation: в работе, один, WebGL и Firebase. BN06 BINARIO: завершён, один, гид по поездам Италии на трёх языках, Three.js. SB05 Spring Boot: изучаю, набор высоты.">
 </picture>
 
 | Позывной | Проект | Моя часть |
