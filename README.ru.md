@@ -5,7 +5,7 @@
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/boarding-pass-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/boarding-pass-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/boarding-pass-light.svg">
-  <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Посадочный талон, рейс DEN 777 из Москвы (SVO) в Неаполь (NAP). Пассажир: Денис Комаров. Класс: безопасность приложений и безопасный цикл разработки. Выход: открыт для работы. Место: стажировка, junior-роль или фриланс.">
+  <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Посадочный талон, рейс DEN7BEST из Москвы (SVO) в Неаполь (NAP). Пассажир: Денис Комаров. Класс: безопасность приложений и безопасный цикл разработки. Выход: открыт для работы. Место: стажировка, junior-роль или фриланс.">
 </picture></a>
 
 # Точность из Москвы. Мастерство из Неаполя.
@@ -95,9 +95,9 @@
 <details>
 <summary>Расшифровка</summary>
 
-**DEN777:** Fiumicino Delivery, DEN777, request IFR clearance to Junior Developer.<br>
-**DEL:** DEN777, cleared to Junior Developer via INTERN 1A departure, climb flight level 350, squawk 4721.<br>
-**DEN777:** Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN777.
+**DEN7BEST:** Fiumicino Delivery, DEN7BEST, request IFR clearance to Junior Developer.<br>
+**DEL:** DEN7BEST, cleared to Junior Developer via INTERN 1A departure, climb flight level 350, squawk 4721.<br>
+**DEN7BEST:** Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN7BEST.
 
 <sub>Авиационная фразеология на английском, как в реальном эфире. По-русски: «Запрашиваю разрешение по ППП до Junior Developer». «Разрешено до Junior Developer через выход INTERN 1A, набор эшелона 350, код ответчика 4721».</sub>
 </details>

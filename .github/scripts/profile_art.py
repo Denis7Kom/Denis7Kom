@@ -295,7 +295,7 @@ def typed(x, y, s, fs, ink, cursor, bg):
             f'<rect x="{x - 1:.1f}" y="{y - size:.1f}" width="{w + 4:.1f}" height="{size * 1.4:.1f}" fill="{bg}"/>'
             f'<rect class="ani cur" x="{x:.1f}" y="{y - size * .78:.1f}" width="2" height="{size:.1f}" fill="{cursor}"/></g></g>')
 
-BP_TITLE = "Boarding pass, flight DEN 777, Moscow SVO to Naples NAP"
+BP_TITLE = "Boarding pass, flight DEN7BEST, Moscow SVO to Naples NAP"
 BP_DESC = ("Passenger Denis Komarov. Class: application security and secure development lifecycle (AppSec, SSDLC). "
            "Gate: open to work. Seat: internship or junior role, or freelance. "
            "A small aircraft flies once along the route from Moscow to Naples. The passenger name types and erases "
@@ -336,7 +336,7 @@ def boarding_pass(t, theme, mobile=False):
         body = [
             f'<rect x="4" y="4" width="{W-8}" height="6" fill="{t["red"]}"/>',
             tx(28, 42, "BOARDING PASS", "sm", t["muted"], ls="label"),
-            tx(R, 42, "FLIGHT DEN 777", "sm", t["neon"], anchor="end", ls="label"),
+            tx(R, 42, "FLIGHT DEN7BEST", "sm", t["neon"], anchor="end", ls="label"),
             reel(26, 126, "SVO", "hero", t["ink"], "flap", 0, DUR["flap_step"], weight=700),
             reel(R, 126, "NAP", "hero", t["ink"], "flap", .2, DUR["flap_step"], anchor="end", weight=700),
             tx(28, 152, "MOSCOW · PRECISION", "sm", t["neon"], ls="label"),
@@ -353,7 +353,7 @@ def boarding_pass(t, theme, mobile=False):
         stub = [f'<line x1="4" y1="{stub_y}" x2="{W-4}" y2="{stub_y}" stroke="{t["muted"]}" stroke-dasharray="3 6"/>',
                 f'<rect x="4" y="{stub_y+4}" width="{W-8}" height="{H-stub_y-16}" fill="{t["stub"]}"/>',
                 tx(28, stub_y + 34, "Carta d'imbarco", "md", t["stub_accent"], cls="s", italic=True),
-                tx(28, stub_y + 76, "DEN 777", "xl", t["stub_ink"], cls="s"),
+                tx(28, stub_y + 76, "DEN7BEST", "xl", t["stub_ink"], cls="s"),
                 tx(228, stub_y + 30, "TO", "sm", t["stub_muted"], ls="label"), tx(318, stub_y + 30, "GATE", "sm", t["stub_muted"], ls="label"),
                 tx(228, stub_y + 58, "NAP", "lg", t["stub_ink"], cls="s"), tx(318, stub_y + 58, "OPEN", "lg", t["stub_ink"], cls="s"),
                 wave_barcode(228, stub_y + 72, 26, t["stub_ink"])]
@@ -362,7 +362,7 @@ def boarding_pass(t, theme, mobile=False):
         body = [
             f'<rect x="4" y="4" width="{W-8}" height="6" fill="{t["red"]}"/>',
             tx(36, 44, "BOARDING PASS · CARTA D'IMBARCO", "xs", t["muted"], ls="title"),
-            tx(636, 44, "FLIGHT DEN 777", "sm", t["neon"], anchor="end", ls="label"),
+            tx(636, 44, "FLIGHT DEN7BEST", "sm", t["neon"], anchor="end", ls="label"),
             reel(36, 168, "SVO", "hero", t["ink"], "flap", 0, DUR["flap_step"], weight=700),
             reel(636, 168, "NAP", "hero", t["ink"], "flap", .2, DUR["flap_step"], anchor="end", weight=700),
             tx(38, 194, "MOSCOW · PRECISION", "xs", t["neon"], ls="title"),
@@ -380,7 +380,7 @@ def boarding_pass(t, theme, mobile=False):
                 f'<rect x="672" y="4" width="228" height="{H-12}" fill="{t["stub"]}"/>',
                 f'<rect x="672" y="4" width="228" height="6" fill="{t["stub_accent"]}"/>',
                 tx(694, 44, "Carta d'imbarco", "md", t["stub_accent"], cls="s", italic=True),
-                tx(694, 92, "DEN 777", "xl", t["stub_ink"], cls="s"),
+                tx(694, 92, "DEN7BEST", "xl", t["stub_ink"], cls="s"),
                 tx(694, 126, "TO", "xs", t["stub_muted"], ls="label"), tx(790, 126, "GATE", "xs", t["stub_muted"], ls="label"),
                 tx(694, 154, "NAP", "lg", t["stub_ink"], cls="s"), tx(790, 154, "OPEN", "lg", t["stub_ink"], cls="s"),
                 tx(694, 186, "github.com/Denis7Kom", "xs", t["stub_muted"]),
@@ -787,9 +787,9 @@ def strip_bay(t, theme, mobile=False):
 
 # ========================================================= radio exchange
 LINES = [  # who, role, text
-    ("DEN777", "pilot", "Fiumicino Delivery, DEN777, request IFR clearance to Junior Developer."),
-    ("DEL", "atc", "DEN777, cleared to Junior Developer via INTERN 1A departure, climb flight level 350, squawk 4721."),
-    ("DEN777", "pilot", "Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN777."),
+    ("DEN7BEST", "pilot", "Fiumicino Delivery, DEN7BEST, request IFR clearance to Junior Developer."),
+    ("DEL", "atc", "DEN7BEST, cleared to Junior Developer via INTERN 1A departure, climb flight level 350, squawk 4721."),
+    ("DEN7BEST", "pilot", "Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN7BEST."),
 ]
 
 TYPE_S = .035   # seconds per typed character: the whole exchange stays inside STORY_END

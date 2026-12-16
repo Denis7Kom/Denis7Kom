@@ -5,7 +5,7 @@
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/boarding-pass-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/boarding-pass-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/boarding-pass-light.svg">
-  <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Carta d'imbarco, volo DEN 777 da Mosca (SVO) a Napoli (NAP). Passeggero: Denis Komarov. Classe: sicurezza delle applicazioni e ciclo di sviluppo sicuro. Gate: disponibile. Posto: stage, ruolo junior o freelance.">
+  <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Carta d'imbarco, volo DEN7BEST da Mosca (SVO) a Napoli (NAP). Passeggero: Denis Komarov. Classe: sicurezza delle applicazioni e ciclo di sviluppo sicuro. Gate: disponibile. Posto: stage, ruolo junior o freelance.">
 </picture></a>
 
 # Precisione di Mosca. Mestiere di Napoli.
@@ -95,9 +95,9 @@ Di più su [denis-aviation](https://denis7kom.github.io/denis-aviation/#atc).
 <details>
 <summary>Trascrizione</summary>
 
-**DEN777:** Fiumicino Delivery, DEN777, request IFR clearance to Junior Developer.<br>
-**DEL:** DEN777, cleared to Junior Developer via INTERN 1A departure, climb flight level 350, squawk 4721.<br>
-**DEN777:** Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN777.
+**DEN7BEST:** Fiumicino Delivery, DEN7BEST, request IFR clearance to Junior Developer.<br>
+**DEL:** DEN7BEST, cleared to Junior Developer via INTERN 1A departure, climb flight level 350, squawk 4721.<br>
+**DEN7BEST:** Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN7BEST.
 
 <sub>La fraseologia aeronautica è in inglese, come in volo.</sub>
 </details>
