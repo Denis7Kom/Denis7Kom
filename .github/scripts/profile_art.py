@@ -27,7 +27,10 @@ from pathlib import Path
 # ================================================================== tokens
 MONO = "ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,'Liberation Mono',monospace"
 SERIF = "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif"
-REDUCE = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
+# Reduced motion: CSS animations stop; SMIL ignores the media query, so every SMIL part is marked .ani
+# and has a still twin marked .rm that shows its final frame instead.
+REDUCE = (".rm{display:none} @media (prefers-reduced-motion:reduce){*{animation:none!important}"
+          " .ani{display:none} .rm{display:inline}}")
 
 FS = dict(xs=13, sm=14, md=16, lg=22, xl=34, hero=66)   # type scale; xs is the floor on wide
 LS = dict(label=2, title=3)                               # letter spacing: field labels, panel titles
@@ -339,9 +342,12 @@ def boarding_pass(t, theme, mobile=False):
                 tx(694, 154, "NAP", "lg", t["stub_ink"], cls="s"), tx(790, 154, "OPEN", "lg", t["stub_ink"], cls="s"),
                 tx(694, 186, "github.com/Denis7Kom", "xs", t["stub_muted"]),
                 f'<g fill="{t["stub_ink"]}">{barcode(694, 204, 54)}</g>']
+    (qx, qy), (ex, ey) = [tuple(map(float, xy)) for xy in re.findall(r"([\d.]+) ([\d.]+)", arc)[1:3]]
+    landed = math.degrees(math.atan2(ey - qy, ex - qx))   # heading at the end of the route
     route = (f'<use href="#arc" fill="none" stroke="{t["muted"]}" stroke-width="2" class="route"/>'
-             f'<path fill="{t["red"]}" d="{PLANE}"><animateMotion dur="6s" repeatCount="1" fill="freeze" rotate="auto">'
-             f'<mpath href="#arc"/></animateMotion></path>')
+             f'<path fill="{t["red"]}" d="{PLANE}" class="ani"><animateMotion dur="6s" repeatCount="1" fill="freeze" rotate="auto">'
+             f'<mpath href="#arc"/></animateMotion></path>'
+             f'<path fill="{t["red"]}" d="{PLANE}" class="rm" transform="translate({ex:g} {ey:g}) rotate({landed:.1f})"/>')
     return doc(W, H, BP_TITLE, BP_DESC,
                f'<defs>{clip}{shadow}{arc}</defs>{card}<g clip-path="url(#c)">{"".join(body)}{route}{"".join(stub)}</g>', BP_STYLE)
 
@@ -488,8 +494,9 @@ def radar(t, theme, mobile=False, today=None):
         if it.get("learning"):
             sx, sy = pt(it["brg"], .08)
             targets.append(f'<path id="dep" d="M{sx:.1f} {sy:.1f} L{it["x"]:.1f} {it["y"]:.1f}" fill="none"/>'
-                           f'<g>{marker("learning", 0, 0, col)}{text}'
-                           '<animateMotion dur="6s" repeatCount="1" fill="freeze"><mpath href="#dep"/></animateMotion></g>')
+                           f'<g class="ani">{marker("learning", 0, 0, col)}{text}'
+                           '<animateMotion dur="6s" repeatCount="1" fill="freeze"><mpath href="#dep"/></animateMotion></g>'
+                           f'<g class="rm" transform="translate({it["x"]:.1f} {it["y"]:.1f})">{marker("learning", 0, 0, col)}{text}</g>')
             continue
         hit = f'animation-delay:{it["brg"] / 360 * SWEEP:.2f}s'   # the moment the beam crosses this target
         ring = (f'<circle cx="{it["x"]:.1f}" cy="{it["y"]:.1f}" r="14" fill="none" stroke="{col}" stroke-width="1.5" opacity=".55"/>'
@@ -640,7 +647,7 @@ def strip_bay(t, theme, mobile=False):
             h = 64
         if theme == "light":  # metal holder rails of a daylight strip board
             rails.append(f'<rect x="{x0-8}" y="{y-3}" width="{W-2*x0+16}" height="2" fill="{t["rail"]}"/>')
-        g = [f'<g class="snap" style="animation-delay:{i * DUR["snap_step"]:.2f}s">',
+        g = [f'<g class="cock">' if name == "VATSIM" else "<g>",
              f'<rect x="{x0}" y="{y}" width="{W-2*x0}" height="{h}" rx="{RAD["inner"]}" fill="{t["s_strip"]}"{sh}/>',
              f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{PAPER[band]}"/>',
              tx(x0 + 24, y + 30, name, "lg", t["s_ink"], weight=700),
@@ -668,7 +675,12 @@ def strip_bay(t, theme, mobile=False):
         head = (tx(28, 38, "WHERE I FLY AND CONTROL", "sm", t["s_title"], ls="title")
                 + tx(872, 38, "paper strips: the classic of every tower", "md", t["s_note"], cls="s", anchor="end", italic=True))
     desc = " ".join(f"{n}: {r}; {d.replace(' · ', ', ')}." for _, n, r, d in strips) + (f" {status_desc}" if status_desc else "")
-    style = replay("snap", DUR["snap"], EASE["snap"], "transform:translateX(-24px)", PHASE["strips"]) + f" .pulse{{animation:pulse {DUR['blink']}s {EASE['tick']} 3}} @keyframes pulse{{50%{{opacity:.25}}}}"   # online: three ticks, then steady
+    # A controller "cocks" a strip that needs attention: slides it out of line, then back. Only the
+    # live VATSIM strip moves, once per cycle in the strips slot; the rest of the bay stays still.
+    a, b, c, d = ((PHASE["strips"] + x) / REPLAY * 100 for x in (0, .35, 1.35, 1.75))
+    style = (f".cock{{animation:cock {REPLAY:.0f}s linear infinite both}} @keyframes cock{{0%,{a:.2f}%{{transform:none;"
+             f"animation-timing-function:{EASE['naples']}}}{b:.2f}%,{c:.2f}%{{transform:translateX(18px);"
+             f"animation-timing-function:{EASE['naples']}}}{d:.2f}%,100%{{transform:none}}}}") + f" .pulse{{animation:pulse {DUR['blink']}s {EASE['tick']} 3}} @keyframes pulse{{50%{{opacity:.25}}}}"   # online: three ticks, then steady
     return doc(W, H, "Flight progress strips: where I fly and control", desc,
                f'<defs>{SHADOW}</defs><rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["s_bg"]}"/>{head}{"".join(rails)}{"".join(rows)}',
                style)
@@ -713,7 +725,7 @@ def radio(t, theme, mobile=False):
         if who:
             rows.append(tx(who_x, yy, who, "sm", col, weight=700))
         rows.append(tx(text_x, yy, chunk, fs, t["f_text"])
-                    + f'<rect x="{text_x + w}" y="{yy-FS[fs]-3}" width="{w}" height="{FS[fs]+9}" fill="{t["f_panel"]}">'
+                    + f'<rect class="ani" x="{text_x + w}" y="{yy-FS[fs]-3}" width="{w}" height="{FS[fs]+9}" fill="{t["f_panel"]}">'
                       f'<animate attributeName="x" dur="{total:.2f}s" calcMode="discrete" fill="freeze" '
                       f'values="{text_x + w};{text_x};{xs}" keyTimes="0;{(start - .3) / total:.4f};{kt}"/></rect>')   # rest: full text
         t0 += dur + .25
@@ -721,7 +733,10 @@ def radio(t, theme, mobile=False):
     transcript = " ".join(f"{w}: {x}" for w, _, x in LINES)
     head = (f'<circle cx="{who_x+4}" cy="46" r="6" fill="{t["f_live"]}" class="live"/>'
             + tx(who_x + 20, 51, "FIUMICINO DELIVERY", "sm", t["f_head"], ls="title")
-            + ptt_meter(W - who_x, 51, segs, total, t))
+            + f'<g class="ani">{ptt_meter(W - who_x, 51, segs, total, t)}</g>'
+            + f'<g class="rm">{tx(W - who_x - 9 * 6 - 10, 51, "STANDBY", "sm", t["f_head"], anchor="end")}'
+            + "".join(f'<rect x="{W - who_x - (9 - i) * 6}" y="{51 - 8}" width="3" height="2" rx="1" fill="{t["f_head"]}"/>' for i in range(9))
+            + "</g>")
     body = (f'<defs><clipPath id="pc"><rect x="12" y="12" width="{W-24}" height="{H-24}" rx="{RAD["inner"]}"/></clipPath></defs>'
             f'{bezel(W, H, t, theme == "light")}{head}<g clip-path="url(#pc)">{"".join(rows)}</g>').replace('fill="freeze"', 'repeatCount="indefinite"')
     return doc(W, H, "Radio exchange with Fiumicino Delivery: IFR clearance to Junior Developer",
