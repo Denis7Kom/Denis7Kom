@@ -268,14 +268,14 @@ def boarding_pass(t, theme, mobile=False):
 # Distance from the field means time: the closer a target, the more recent my own work on it (rings: 1, 2, 4, 8 months).
 # "last" is the date of my last feature work (not maintenance); None = in progress now.
 TARGETS = [  # code, project, status, bearing, last, label side
-    ("VS01", "VibeShop", "done", 300, "2026-07-07", "right"),
-    ("AU02", "Appunti Unisa", "done", 28, "2026-10-31", "right"),
-    ("FD03", "FantaD", "done", 140, "2026-12-05", "right"),
-    ("AV04", "denis-aviation", "active", 205, None, "left"),
-    ("BN06", "BINARIO", "done", 100, "2026-11-14", "right"),
+    ("AU02", "Appunti Unisa", "done", 350, "2026-10-31", "right"),   # six targets, 60° apart
+    ("BN06", "BINARIO", "done", 110, "2026-11-14", "right"),
+    ("FD03", "FantaD", "done", 170, "2026-12-05", "right"),
+    ("AV04", "denis-aviation", "active", 230, None, "left"),
+    ("VS01", "VibeShop", "done", 290, "2026-07-07", "right"),
 ]
 LEARNING = ("SB05", "Spring Boot", 50)          # climbs out on runway 05
-RINGS = ((0, .26), (1, .44), (2, .6), (4, .78), (8, 1.0))   # months ago -> share of the radius
+RINGS = ((0, .36), (1, .52), (2, .66), (4, .82), (8, 1.0))   # months ago -> share of the radius
 SWEEP = 6.0
 RADAR_DESC = ("Distance from Naples airport shows how long ago I last worked on each project; the rings mark 1, 2, 4 and "
               "8 months. In progress now: denis-aviation (AV04, WebGL and Firebase). Learning: Spring Boot (SB05), climbing "
@@ -326,27 +326,18 @@ def radar(t, theme, mobile=False, today=None):
     sweep = (f'<g class="sweep"><path d="M{CX} {CY} L{w1x:.1f} {w1y:.1f} A{R} {R} 0 0 0 {w2x:.1f} {w2y:.1f}Z" fill="url(#sw)"/>'
              f'<line x1="{CX}" y1="{CY}" x2="{w1x:.1f}" y2="{w1y:.1f}" stroke="{t["sweep"]}" stroke-width="1.5" opacity=".8"/></g>')
     labels = []
-    for months, rr in RINGS[2 if mobile else 1:]:  # ring labels on the south spoke: the quiet side of the scope
-        lx, ly = pt(180, rr)
-        labels.append(tx(lx + 6, ly - 5, f"{months} MO", "xs" if not mobile else "sm", t["r_lbl"], extra=hl))
     labels.append(tx(CX - 16, CY + 5, "LIRN", "sm", t["r_text"], anchor="end", weight=700, extra=hl))
 
     nf, cf = ("sm", "xs") if not mobile else ("sm", "sm")
     # obstacles the labels must avoid: airfield label, runway, ring labels
     lirn_w = 4 * adv(FS["sm"])
     obstacles = [(CX - 16 - lirn_w, CY - 9, lirn_w, 16), (CX - 14, CY - 14, 28, 28)]
-    for months, rr in RINGS[2 if mobile else 1:]:
-        lx, ly = pt(180, rr)
-        fs_r = FS["xs" if not mobile else "sm"]
-        w = len(f"{months} MO") * adv(fs_r)
-        obstacles.append((lx + 6, ly - 5 - fs_r, w, fs_r + 4))
-
     items = []  # (key, x, y, status, lines, final drawing info)
     for code, name, st, brg, last, _side in TARGETS:
         x, y = pt(brg, ring_range(months_ago(last, today)))
         hero = st == "active"
         lines = [(name, nf, t[st] if hero else t["r_text"], 700 if hero else None, None)]
-        sub = "IN PROGRESS" if hero else ("" if mobile else code)   # the hero's tag replaces its code
+        sub = "IN PROGRESS" if hero else ""   # names only; the hero carries one tag
         if sub:
             lines.append((sub, cf, t[st] if hero else t["r_sub"], None, "label" if hero else None))
         items.append(dict(key=code, x=x, y=y, st=st, brg=brg, lines=lines, hero=hero))
@@ -354,9 +345,9 @@ def radar(t, theme, mobile=False, today=None):
     fx, fy = pt(brg, RINGS[0][1])
     items.append(dict(key=code, x=fx, y=fy, st="learning", brg=brg, hero=False, learning=True,
                       lines=[(f"{name} ↑", nf, t["learning"], 700, None),
-                             ("LEARNING" + ("" if mobile else f" · {code}"), cf, t["learning"], None, "label")]))
+                             ("LEARNING", cf, t["learning"], None, "label")]))
     markers = [(it["x"] - 9, it["y"] - 9, 18, 18) for it in items]
-    zones = [(it["x"] - 20, it["y"] - 20, 40, 40) for it in items]  # soft berth, so a label never reads as another target's
+    zones = [(it["x"] - 30, it["y"] - 30, 60, 60) for it in items]  # soft berth, so a label never reads as another target's
 
     def block_size(lines):
         w = max(len(s_) * (adv(FS[f]) + (LS[l] if l else 0)) for s_, f, _, _, l in lines)
@@ -377,19 +368,22 @@ def radar(t, theme, mobile=False, today=None):
     for it in order:
         w, h = block_size(it["lines"])
         x, y = it["x"], it["y"]
-        cands = [("start", x + 14, y - 9), ("end", x - 14, y - 9),
-                 ("start", x + 12, y - h - 4), ("end", x - 12, y - h - 4),
-                 ("start", x + 12, y + 8), ("end", x - 12, y + 8),
-                 ("middle", x, y - h - 12), ("middle", x, y + 14)]
+        out_right = x >= CX   # read outward, away from the airfield
+        sides = [("start", 1), ("end", -1)] if out_right else [("end", -1), ("start", 1)]
+        cands = [(a_, x + 16 * k, y - 9) for a_, k in sides]
+        cands += [(a_, x + 14 * k, y - h - 6) for a_, k in sides] + [(a_, x + 14 * k, y + 10) for a_, k in sides]
+        cands += [("middle", x, y - h - 14), ("middle", x, y + 16)]
         best = None
         for rank, (anc, ax, top) in enumerate(cands):
             left = ax if anc == "start" else ax - w if anc == "end" else ax - w / 2
-            box = (left - 2, top, w + 4, h)
-            hard = sum(overlap(box, o) for o in obstacles + placed + markers)
-            soft = sum(overlap(box, z) for z, other in zip(zones, items) if other is not it)
-            cost = hard * 1000 + soft * 10 + outside(box) + rank
+            core = (left - 2, top, w + 4, h)
+            pad = (left - 10, top - 8, w + 20, h + 16)   # breathing room on every side
+            hard = sum(overlap(core, o) for o in obstacles + [c for c, _ in placed] + markers)
+            soft = (sum(overlap(pad, o) for o in obstacles + [q for _, q in placed])
+                    + sum(overlap(pad, z) for z, other in zip(zones, items) if other is not it))
+            cost = hard * 1000 + soft * 10 + outside(core) + rank * 50
             if best is None or cost < best[0]:
-                best = (cost, anc, ax, top, box, hard)
+                best = (cost, anc, ax, top, (core, pad), hard)
         if best[5] > 0:  # every candidate overlaps text or a marker: fail the build instead of shipping a clash
             raise SystemExit(f"radar {theme}{' mobile' if mobile else ''}: no free spot for the {it['key']} label")
         _, anc, ax, top, box, _ = best
@@ -420,7 +414,8 @@ def radar(t, theme, mobile=False, today=None):
     frame = f'<rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["r_bg"]}"{frame_edge}/>'
     x0 = 24 if mobile else 28
     head = (tx(x0, 38, "NAPLES APPROACH", "sm", t["r_title"], ls="title")
-            + tx(x0, 60, "CLOSER = MORE RECENT", "xs" if not mobile else "sm", t["r_sub"], ls="label"))
+            + tx(x0, 60, "CLOSER = MORE RECENT", "xs" if not mobile else "sm", t["r_sub"], ls="label")
+            + ("" if mobile else tx(x0, 80, "RINGS: 1 · 2 · 4 · 8 MONTHS", "xs", t["r_sub"], ls="label")))
     if mobile:
         foot = legend(x0, H - 20, t, t["r_sub"], fs="sm")
     else:
