@@ -5,7 +5,7 @@
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/boarding-pass-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/boarding-pass-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/boarding-pass-light.svg">
-  <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Boarding pass, flight DEN 777 from Moscow (SVO) to Naples (NAP). Passenger: Denis Komarov. Class: application security and secure development lifecycle. Gate: open to work. Seat: internship, junior role or freelance.">
+  <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Boarding pass, flight DEN7BEST from Moscow (SVO) to Naples (NAP). Passenger: Denis Komarov. Class: application security and secure development lifecycle. Gate: open to work. Seat: internship, junior role or freelance.">
 </picture></a>
 
 # Precision from Moscow. Craft from Naples.
@@ -95,9 +95,9 @@ More on [denis-aviation](https://denis7kom.github.io/denis-aviation/#atc).
 <details>
 <summary>Transcript</summary>
 
-**DEN777:** Fiumicino Delivery, DEN777, request IFR clearance to Junior Developer.<br>
-**DEL:** DEN777, cleared to Junior Developer via INTERN 1A departure, climb flight level 350, squawk 4721.<br>
-**DEN777:** Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN777.
+**DEN7BEST:** Fiumicino Delivery, DEN7BEST, request IFR clearance to Junior Developer.<br>
+**DEL:** DEN7BEST, cleared to Junior Developer via INTERN 1A departure, climb flight level 350, squawk 4721.<br>
+**DEN7BEST:** Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN7BEST.
 </details>
 
 ## Flight data

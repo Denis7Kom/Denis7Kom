@@ -283,6 +283,27 @@ def wave_barcode(x, y, h, col):
         cx += w + 1 + (ord(ch) >> 3) % 2
     return f'<g fill="{col}">{"".join(out)}</g>'
 
+SHEEN_TRAVEL = 250   # px the foil band crosses: the width of the flight number plus the slant
+HOLO = ("#1B1416", "#0E7C74", "#8A6A00", "#A02A5E", "#1B1416")   # foil stops, each >= 3:1 on the stub paper
+
+def holo(x, y, s, fs, accent):
+    """The flight number as an anti-counterfeit foil, like a banknote: guilloche waves behind it, a
+    colour-shifting gradient in the letters and a bright band that sweeps across them every 4 s.
+    At rest (and with reduced motion) the band is invisible and the foil is just coloured letters."""
+    size = FS[fs]
+    w = len(s) * size * .5    # serif capitals average ~.5 em; the band only needs to span the word
+    paths = "".join(
+        '<path d="M' + " L".join(
+            f"{x - 6 + i * 4:.0f} {y - 12 + 10 * math.sin(i / 6 + k * .5) + 5 * math.sin(i / 2.3 + k):.1f}"
+            for i in range(int(w / 4) + 4)) + f'" fill="none" stroke="{accent}" stroke-opacity=".28"/>' for k in range(6))
+    stops = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in zip((0, .3, .5, .7, 1), HOLO))
+    txt = f'x="{x}" y="{y}" class="s" font-size="{size}"'
+    return (f'<defs><linearGradient id="foil" gradientUnits="userSpaceOnUse" x1="{x}" x2="{x + w:.0f}" y1="0" y2="0">{stops}</linearGradient>'
+            f'<clipPath id="foilc"><text {txt}>{esc(s)}</text></clipPath></defs>'
+            + paths
+            + f'<text {txt} fill="url(#foil)">{esc(s)}</text>'
+            f'<g clip-path="url(#foilc)"><path class="sheen" d="M{x - 30} {y + 6} l14 0 l22 -{size + 8} l-14 0Z" fill="#fff" fill-opacity=".7"/></g>')
+
 def typed(x, y, s, fs, ink, cursor, bg):
     """A line that types itself, holds, erases and types again: a paper-coloured cover steps away
     one character at a time, the caret riding its edge. At rest the cover sits off the line."""
@@ -295,7 +316,7 @@ def typed(x, y, s, fs, ink, cursor, bg):
             f'<rect x="{x - 1:.1f}" y="{y - size:.1f}" width="{w + 4:.1f}" height="{size * 1.4:.1f}" fill="{bg}"/>'
             f'<rect class="ani cur" x="{x:.1f}" y="{y - size * .78:.1f}" width="2" height="{size:.1f}" fill="{cursor}"/></g></g>')
 
-BP_TITLE = "Boarding pass, flight DEN 777, Moscow SVO to Naples NAP"
+BP_TITLE = "Boarding pass, flight DEN7BEST, Moscow SVO to Naples NAP"
 BP_DESC = ("Passenger Denis Komarov. Class: application security and secure development lifecycle (AppSec, SSDLC). "
            "Gate: open to work. Seat: internship or junior role, or freelance. "
            "A small aircraft flies once along the route from Moscow to Naples. The passenger name types and erases "
@@ -311,6 +332,9 @@ def bp_style():
               "@keyframes bar{0%{transform:none} 1.5%{transform:translateX(var(--j))} 3.5%{transform:translateX(calc(var(--j) * -.5))}"
               " 5.5%{transform:none}} ")
     return (".route{stroke-dasharray:4 7} " + reel_css("flap") +
+            f".sheen{{opacity:0;animation:sheen {b / 2:g}s ease-in-out infinite}} "
+            f"@keyframes sheen{{0%{{opacity:0;transform:none}} 8%{{opacity:1}} 40%{{opacity:1;transform:translateX({SHEEN_TRAVEL}px)}}"
+            f" 46%,100%{{opacity:0;transform:translateX({SHEEN_TRAVEL}px)}}}} " +
             f".gate{{animation:breathe {b / 4:g}s ease-in-out 1s infinite}} "
             "@keyframes breathe{50%{opacity:.4}} "
             f".type{{transform:translateX({w:g}px);animation:type {b:g}s infinite}} "
@@ -336,7 +360,7 @@ def boarding_pass(t, theme, mobile=False):
         body = [
             f'<rect x="4" y="4" width="{W-8}" height="6" fill="{t["red"]}"/>',
             tx(28, 42, "BOARDING PASS", "sm", t["muted"], ls="label"),
-            tx(R, 42, "FLIGHT DEN 777", "sm", t["neon"], anchor="end", ls="label"),
+            tx(R, 42, "FLIGHT DEN7BEST", "sm", t["neon"], anchor="end", ls="label"),
             reel(26, 126, "SVO", "hero", t["ink"], "flap", 0, DUR["flap_step"], weight=700),
             reel(R, 126, "NAP", "hero", t["ink"], "flap", .2, DUR["flap_step"], anchor="end", weight=700),
             tx(28, 152, "MOSCOW · PRECISION", "sm", t["neon"], ls="label"),
@@ -353,7 +377,7 @@ def boarding_pass(t, theme, mobile=False):
         stub = [f'<line x1="4" y1="{stub_y}" x2="{W-4}" y2="{stub_y}" stroke="{t["muted"]}" stroke-dasharray="3 6"/>',
                 f'<rect x="4" y="{stub_y+4}" width="{W-8}" height="{H-stub_y-16}" fill="{t["stub"]}"/>',
                 tx(28, stub_y + 34, "Carta d'imbarco", "md", t["stub_accent"], cls="s", italic=True),
-                tx(28, stub_y + 76, "DEN 777", "xl", t["stub_ink"], cls="s"),
+                holo(28, stub_y + 76, "DEN7BEST", "xl", t["stub_accent"]),
                 tx(228, stub_y + 30, "TO", "sm", t["stub_muted"], ls="label"), tx(318, stub_y + 30, "GATE", "sm", t["stub_muted"], ls="label"),
                 tx(228, stub_y + 58, "NAP", "lg", t["stub_ink"], cls="s"), tx(318, stub_y + 58, "OPEN", "lg", t["stub_ink"], cls="s"),
                 wave_barcode(228, stub_y + 72, 26, t["stub_ink"])]
@@ -362,7 +386,7 @@ def boarding_pass(t, theme, mobile=False):
         body = [
             f'<rect x="4" y="4" width="{W-8}" height="6" fill="{t["red"]}"/>',
             tx(36, 44, "BOARDING PASS · CARTA D'IMBARCO", "xs", t["muted"], ls="title"),
-            tx(636, 44, "FLIGHT DEN 777", "sm", t["neon"], anchor="end", ls="label"),
+            tx(636, 44, "FLIGHT DEN7BEST", "sm", t["neon"], anchor="end", ls="label"),
             reel(36, 168, "SVO", "hero", t["ink"], "flap", 0, DUR["flap_step"], weight=700),
             reel(636, 168, "NAP", "hero", t["ink"], "flap", .2, DUR["flap_step"], anchor="end", weight=700),
             tx(38, 194, "MOSCOW · PRECISION", "xs", t["neon"], ls="title"),
@@ -380,7 +404,7 @@ def boarding_pass(t, theme, mobile=False):
                 f'<rect x="672" y="4" width="228" height="{H-12}" fill="{t["stub"]}"/>',
                 f'<rect x="672" y="4" width="228" height="6" fill="{t["stub_accent"]}"/>',
                 tx(694, 44, "Carta d'imbarco", "md", t["stub_accent"], cls="s", italic=True),
-                tx(694, 92, "DEN 777", "xl", t["stub_ink"], cls="s"),
+                holo(694, 92, "DEN7BEST", "xl", t["stub_accent"]),
                 tx(694, 126, "TO", "xs", t["stub_muted"], ls="label"), tx(790, 126, "GATE", "xs", t["stub_muted"], ls="label"),
                 tx(694, 154, "NAP", "lg", t["stub_ink"], cls="s"), tx(790, 154, "OPEN", "lg", t["stub_ink"], cls="s"),
                 tx(694, 186, "github.com/Denis7Kom", "xs", t["stub_muted"]),
@@ -787,9 +811,9 @@ def strip_bay(t, theme, mobile=False):
 
 # ========================================================= radio exchange
 LINES = [  # who, role, text
-    ("DEN777", "pilot", "Fiumicino Delivery, DEN777, request IFR clearance to Junior Developer."),
-    ("DEL", "atc", "DEN777, cleared to Junior Developer via INTERN 1A departure, climb flight level 350, squawk 4721."),
-    ("DEN777", "pilot", "Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN777."),
+    ("DEN7BEST", "pilot", "Fiumicino Delivery, DEN7BEST, request IFR clearance to Junior Developer."),
+    ("DEL", "atc", "DEN7BEST, cleared to Junior Developer via INTERN 1A departure, climb flight level 350, squawk 4721."),
+    ("DEN7BEST", "pilot", "Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN7BEST."),
 ]
 
 TYPE_S = .035   # seconds per typed character: the whole exchange stays inside STORY_END
