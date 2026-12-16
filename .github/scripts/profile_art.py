@@ -55,7 +55,7 @@ REPLAY = 20.0
 REPLAY_CARDS = ("ratings", "strips", "radio", "metar", "logbook", "skyline")
 # Relay, not choir: all images load together, so they share one clock. Each card owns a slot in the
 # cycle, in reading order, and only one card moves at a time.
-PHASE = dict(ratings=0, strips=2, radio=4, metar=15, logbook=16.5, skyline=18)
+PHASE = dict(ratings=0, strips=2, radio=4.5, metar=15.6, logbook=16.9, skyline=18.3)
 # Data cards (metar, logbook, skyline) move only to show what changed since the previous fetch.
 MOTION = {}   # filled by motion_state(): source -> (previous, current)
 REVEAL_END, STORY_END, MAX_KB = 1.5, 12.0, 200
@@ -628,6 +628,34 @@ def vatsim_status(v):
     return False, f'LAST SESSION {last["callsign"]}{route} · {when}', \
         f'Last VATSIM session: {last["callsign"]}{route.replace("-", " to ")}, {when} {y}.'
 
+# One strip, one kind of motion, each taken from what the strip says. They run one after another
+# in the strips slot, top to bottom.
+STRIP_MOTION = {"INFINITE FLT": "beacon",   # tower: the band flashes like an aerodrome beacon (Moscow: steps)
+                "ATC TRAINING": "trace",    # in training: a line runs along the strip
+                "VATSIM": "cock",           # live: cocked out of line, the controller's "look at me"
+                "MSFS 2020": "glint",       # sim pilot: light across the glass
+                "LOGBOOK": "fill"}          # logbook: the band fills up like logged hours
+
+def cycle(cls, keys, ease=None):
+    """Keyframes for one REPLAY cycle from (second, declarations) pairs; rests on the first and last."""
+    ease = ease or EASE["naples"]
+    pct = lambda sec: f"{sec / REPLAY * 100:.2f}%"
+    frames = [f"0%,{pct(keys[0][0])}{{{keys[0][1]};animation-timing-function:{ease}}}"]
+    frames += [f"{pct(sec)}{{{d};animation-timing-function:{ease}}}" for sec, d in keys[1:-1]]
+    frames.append(f"{pct(keys[-1][0])},100%{{{keys[-1][1]}}}")
+    return f".{cls}{{animation:{cls} {REPLAY:.0f}s linear infinite both}} @keyframes {cls}{{{''.join(frames)}}} "
+
+def strip_motion_css():
+    t0 = PHASE["strips"]
+    return (cycle("beacon", [(t0, "opacity:1"), (t0 + .15, "opacity:.2"), (t0 + .3, "opacity:1"),
+                             (t0 + .45, "opacity:.2"), (t0 + .6, "opacity:1")], EASE["tick"])
+            + cycle("trace", [(t0 + .45, "stroke-dashoffset:var(--l);opacity:1"), (t0 + 1.0, "stroke-dashoffset:0;opacity:1"),
+                              (t0 + 1.35, "stroke-dashoffset:0;opacity:0")])
+            + cycle("cock", [(t0 + .9, "transform:none"), (t0 + 1.2, "transform:translateX(18px)"),
+                             (t0 + 1.8, "transform:translateX(18px)"), (t0 + 2.15, "transform:none")])
+            + cycle("glint", [(t0 + 1.35, "transform:skewX(-18deg)"), (t0 + 2.0, "transform:translateX(var(--w)) skewX(-18deg)")])
+            + cycle("fill", [(t0 + 1.79, "transform:none"), (t0 + 1.8, "transform:scaleY(.15)"), (t0 + 2.4, "transform:none")]))
+
 def strip_bay(t, theme, mobile=False):
     W = NARROW if mobile else WIDE
     x0 = 20 if mobile else 28
@@ -647,9 +675,13 @@ def strip_bay(t, theme, mobile=False):
             h = 64
         if theme == "light":  # metal holder rails of a daylight strip board
             rails.append(f'<rect x="{x0-8}" y="{y-3}" width="{W-2*x0+16}" height="2" fill="{t["rail"]}"/>')
-        g = [f'<g class="cock">' if name == "VATSIM" else "<g>",
-             f'<rect x="{x0}" y="{y}" width="{W-2*x0}" height="{h}" rx="{RAD["inner"]}" fill="{t["s_strip"]}"{sh}/>',
-             f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{PAPER[band]}"/>',
+        kind = STRIP_MOTION.get(name, "")
+        sw = W - 2 * x0
+        band_cls = f' class="{kind}"' if kind in ("beacon", "fill") else ""
+        band_org = f' style="transform-origin:{x0}px {y + h}px"' if kind == "fill" else ""
+        g = [f'<g class="cock">' if kind == "cock" else "<g>",
+             f'<rect x="{x0}" y="{y}" width="{sw}" height="{h}" rx="{RAD["inner"]}" fill="{t["s_strip"]}"{sh}/>',
+             f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{PAPER[band]}"{band_cls}{band_org}/>',
              tx(x0 + 24, y + 30, name, "lg", t["s_ink"], weight=700),
              tx(x0 + 24, y + 51, role, "sm", t["s_lbl"])]
         live_col = t["s_live"] if live else t["s_lbl"]
@@ -665,6 +697,14 @@ def strip_bay(t, theme, mobile=False):
             if extra:
                 g.append((marker("active", 321, y + 46, t["s_live"], 4).replace("/>", ' class="pulse"/>') if live else "")
                          + tx(332 if live else 316, y + 51, extra, "xs", live_col))
+        if kind == "trace":     # in training: a line runs along the strip's foot, then fades
+            g.append(f'<line class="trace" x1="{x0 + 10}" y1="{y + h - 2}" x2="{x0 + sw}" y2="{y + h - 2}" '
+                     f'stroke="{PAPER[band]}" stroke-width="3" stroke-dasharray="{sw}" stroke-dashoffset="{sw}" style="--l:{sw}px"/>')
+        if kind == "glint":     # sim pilot: light slides across the strip like sun over cockpit glass
+            g.append(f'<clipPath id="gl{i}"><rect x="{x0}" y="{y}" width="{sw}" height="{h}" rx="{RAD["inner"]}"/></clipPath>'
+                     f'<g clip-path="url(#gl{i})"><rect class="glint" x="{x0 - 70}" y="{y}" width="46" height="{h}" '
+                     f'fill="{PAPER[band]}" opacity=".22" transform="skewX(-18)" '
+                     f'style="transform-origin:{x0}px {y}px;--w:{sw + 140}px"/></g>')
         g.append("</g>")
         rows.append("".join(g)); y += h + 10
     H = y + 14
@@ -675,12 +715,7 @@ def strip_bay(t, theme, mobile=False):
         head = (tx(28, 38, "WHERE I FLY AND CONTROL", "sm", t["s_title"], ls="title")
                 + tx(872, 38, "paper strips: the classic of every tower", "md", t["s_note"], cls="s", anchor="end", italic=True))
     desc = " ".join(f"{n}: {r}; {d.replace(' · ', ', ')}." for _, n, r, d in strips) + (f" {status_desc}" if status_desc else "")
-    # A controller "cocks" a strip that needs attention: slides it out of line, then back. Only the
-    # live VATSIM strip moves, once per cycle in the strips slot; the rest of the bay stays still.
-    a, b, c, d = ((PHASE["strips"] + x) / REPLAY * 100 for x in (0, .35, 1.35, 1.75))
-    style = (f".cock{{animation:cock {REPLAY:.0f}s linear infinite both}} @keyframes cock{{0%,{a:.2f}%{{transform:none;"
-             f"animation-timing-function:{EASE['naples']}}}{b:.2f}%,{c:.2f}%{{transform:translateX(18px);"
-             f"animation-timing-function:{EASE['naples']}}}{d:.2f}%,100%{{transform:none}}}}") + f" .pulse{{animation:pulse {DUR['blink']}s {EASE['tick']} 3}} @keyframes pulse{{50%{{opacity:.25}}}}"   # online: three ticks, then steady
+    style = strip_motion_css() + f" .pulse{{animation:pulse {DUR['blink']}s {EASE['tick']} 3}} @keyframes pulse{{50%{{opacity:.25}}}}"   # online: three ticks, then steady
     return doc(W, H, "Flight progress strips: where I fly and control", desc,
                f'<defs>{SHADOW}</defs><rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["s_bg"]}"/>{head}{"".join(rails)}{"".join(rows)}',
                style)
