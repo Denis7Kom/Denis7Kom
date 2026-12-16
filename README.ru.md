@@ -1,12 +1,12 @@
 <!-- Графика: .github/assets/flight/*.svg, генерирует .github/scripts/profile_art.py (тёмный и светлый дизайн, контраст WCAG AA). -->
 
-<picture>
+<a href="./.github/assets/flight/boarding-pass-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/boarding-pass-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/boarding-pass-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/boarding-pass-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/boarding-pass-light.svg">
   <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Посадочный талон, рейс DEN 777 из Москвы (SVO) в Неаполь (NAP). Пассажир: Денис Комаров. Класс: безопасность приложений и безопасный цикл разработки. Выход: открыт для работы. Место: стажировка, junior-роль или фриланс.">
-</picture>
+</picture></a>
 
 # Точность из Москвы. Мастерство из Неаполя.
 
@@ -18,13 +18,13 @@
 
 ## Трафик
 
-<picture>
+<a href="./.github/assets/flight/radar-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/radar-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/radar-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/radar-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/radar-light.svg">
   <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Радар захода вокруг аэропорта Неаполя, полоса 05/23. Каждая цель на экране — проект; чем ближе к аэропорту, тем свежее моя работа над ним (кольца: 1, 2, 4 и 8 месяцев). VS01 VibeShop: завершён, лидер команды, Java и MySQL. AU02 Appunti Unisa: завершён, правила безопасности в Firestore. FD03 FantaD: завершён, вход и PKCE, React Native и Supabase. AV04 denis-aviation: в работе, один, WebGL и Firebase. BN06 BINARIO: завершён, один, гид по поездам Италии на трёх языках, Three.js. SB05 Spring Boot: изучаю, набор высоты.">
-</picture>
+</picture></a>
 
 | Позывной | Проект | Моя часть |
 |---|---|---|
@@ -37,13 +37,13 @@
 
 ## Допуски
 
-<picture>
+<a href="./.github/assets/flight/ratings-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/ratings-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/ratings-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/ratings-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/ratings-light.svg">
   <img src="./.github/assets/flight/ratings-light.svg" width="900" alt="Допуски. Допущен, использую в проектах: Java, JSP и Servlets, MySQL, HTML, CSS, JavaScript, TypeScript, React Native, Firebase, Supabase, Git и GitHub Actions. Безопасность, сделано в коде: параметризованные SQL-запросы, фильтры доступа, маршруты по ролям, правила Firestore, восстановление через PKCE, тесты правил в CI. Сети: опыт сисадмина. В обучении: Spring Boot, DevSecOps, DevOps, пентест, SOC, compliance.">
-</picture>
+</picture></a>
 
 Мой фокус: безопасная разработка приложений и сайтов и создание систем защиты. Доказательства по каждому пункту безопасности в чеклисте ниже.
 
@@ -62,13 +62,13 @@
 
 ## Доска стрипов
 
-<picture>
+<a href="./.github/assets/flight/strips-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/strips-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/strips-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/strips-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/strips-light.svg">
   <img src="./.github/assets/flight/strips-light.svg" width="900" alt="Полётные стрипы, их текст приведён ниже.">
-</picture>
+</picture></a>
 
 <details>
 <summary>Текстовая версия стрипов</summary>
@@ -84,13 +84,13 @@
 
 ## Разрешение
 
-<picture>
+<a href="./.github/assets/flight/radio-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/radio-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/radio-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/radio-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/radio-light.svg">
   <img src="./.github/assets/flight/radio-light.svg" width="900" alt="Радиообмен с Fiumicino Delivery, расшифровка ниже.">
-</picture>
+</picture></a>
 
 <details>
 <summary>Расшифровка</summary>
@@ -104,39 +104,39 @@
 
 ## Полётные данные
 
-<picture>
+<a href="./.github/assets/flight/metar-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/metar-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/metar-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/metar-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/metar-light.svg">
   <img src="./.github/assets/flight/metar-light.svg" width="900" alt="Погода в Неаполе Каподикино (LIRN) в реальном времени: последний METAR с ветром, видимостью, температурой, давлением и категорией полёта. Обновляется каждые 6 часов.">
-</picture>
+</picture></a>
 
-<picture>
+<a href="./.github/assets/flight/logbook-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/logbook-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/logbook-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/logbook-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/logbook-light.svg">
   <img src="./.github/assets/flight/logbook-light.svg" width="900" alt="Бортовой журнал за 12 месяцев: вклад, коммиты, pull request, issue, звёзды и публичные репозитории, а также доля языков в публичных репозиториях. Обновляется каждые 6 часов.">
-</picture>
+</picture></a>
 
-<picture>
+<a href="./.github/assets/flight/skyline-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/skyline-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/skyline-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/skyline-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/skyline-light.svg">
   <img src="./.github/assets/flight/skyline-light.svg" width="900" alt="Skyline вклада: изометрический вид публичного календаря вклада. Чем выше колонка, тем больше вклада в этот день.">
-</picture>
+</picture></a>
 
 <sub>[Календарь вклада](https://github.com/Denis7Kom) · [3D-модель](./.github/assets/cinema/skyline.stl) · [gh-skyline](https://github.com/github/gh-skyline)</sub>
 
-<picture>
+<a href="./.github/assets/flight/atis-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/atis-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/atis-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/atis-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/atis-light.svg">
   <img src="./.github/assets/flight/atis-light.svg" width="900" alt="Цитата дня в виде сводки ATIS Неаполя. Каждый день новая цитата и новая буква ATIS.">
-</picture>
+</picture></a>
 
 **Выход открыт:** стажировки в Италии, фриланс и международные роли. [Напишите мне в Telegram](https://t.me/dionigi) о роли в двух строках.
 

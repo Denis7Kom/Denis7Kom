@@ -50,6 +50,11 @@ LOOP_CARDS = ("radar", "radio")
 # viewport). So they replay it: the same entrance every REPLAY seconds, still for the rest of the cycle.
 REPLAY = 20.0
 REPLAY_CARDS = ("ratings", "strips", "radio", "metar", "logbook", "skyline")
+# Relay, not choir: all images load together, so they share one clock. Each card owns a slot in the
+# cycle, in reading order, and only one card moves at a time.
+PHASE = dict(ratings=0, strips=2, radio=4, metar=15, logbook=16.5, skyline=18)
+# Data cards (metar, logbook, skyline) move only to show what changed since the previous fetch.
+MOTION = {}   # filled by motion_state(): source -> (previous, current)
 REVEAL_END, STORY_END, MAX_KB = 1.5, 12.0, 200
 
 def adv(fs):
@@ -177,15 +182,17 @@ def legend(x, y, cols, text_col, fs="xs", anchor_end=False):
         cx += 20 + len(lbl) * adv(FS[fs]) + 14
     return "".join(out)
 
-def replay(cls, dur, ease, frm, to="transform:none"):
-    """An entrance that plays for `dur` seconds at the start of every REPLAY cycle and rests otherwise."""
-    stop = dur / REPLAY * 100
+def replay(cls, dur, ease, frm, phase=0.0, to="transform:none"):
+    """An entrance that plays for `dur` seconds from `phase` in every REPLAY cycle and rests otherwise."""
+    a, b = phase / REPLAY * 100, (phase + dur) / REPLAY * 100
+    rest = f"0%,{a:.2f}%{{{to}}}" if a else ""
+    start = f"{a + .01:.2f}%" if a else "0%"
     return (f".{cls}{{animation:{cls} {REPLAY:.0f}s linear infinite both}} "
-            f"@keyframes {cls}{{0%{{{frm};animation-timing-function:{ease}}}{stop:.2f}%,100%{{{to}}}}} ")
+            f"@keyframes {cls}{{{rest}{start}{{{frm};animation-timing-function:{ease}}}{b:.2f}%,100%{{{to}}}}} ")
 
-SLIDE = replay("in", DUR["reveal"], EASE["naples"], "transform:translateX(-24px)")  # moves only: never hidden
+SLIDE = replay("in", DUR["reveal"], EASE["naples"], "transform:translateX(-24px)", PHASE["ratings"])  # moves only: never hidden
 
-def reel(x, y, s, fs, fill, kind, delay=0.0, step=0.0, anchor=None, weight=None, cls="m"):
+def reel(x, y, s, fs, fill, kind, delay=0.0, step=0.0, anchor=None, weight=None, cls="m", was=None):
     """Characters on reels, clipped to one line: a split-flap board (kind="flap", Moscow: hard steps)
     or an odometer (kind="roll", Naples: one soft roll). The resting state is the real text, so with
     reduced motion or no animation the right value shows; the reel only runs on the way in."""
@@ -199,26 +206,37 @@ def reel(x, y, s, fs, fill, kind, delay=0.0, step=0.0, anchor=None, weight=None,
     cid = f"r{int(x)}x{int(y)}"
     out = [f'<clipPath id="{cid}"><rect x="{x - 2:.1f}" y="{y - size * .86:.1f}" width="{len(s) * a + 4:.1f}" height="{size * 1.08:.1f}"/></clipPath>',
            f'<g clip-path="url(#{cid})">']
+    if was is not None and not (s.isdigit() and was.isdigit()):
+        return tx(x, y, s, fs, fill, cls=cls, weight=weight)
     for i, ch in enumerate(s):
         cx = round(x + i * a, 1)
         if ch == " ":
             continue
-        if ch.isdigit():
+        sign = 1
+        if was is not None:   # odometer from the previous value: only the digits that changed turn
+            old = was.rjust(len(s), "0")[-len(s):][i]
+            down = int(s) < int(was)
+            n = ((int(old) - int(ch)) if down else (int(ch) - int(old))) % 10 if old.isdigit() and ch.isdigit() else 0
+            if n == 0:
+                out.append(tx(cx, y, ch, fs, fill, cls=cls, weight=weight)); continue
+            sign = -1 if down else 1
+            prev = [str((int(ch) + (j if down else -j)) % 10) for j in range(1, n + 1)]
+        elif ch.isdigit():
             prev = [str((int(ch) - j) % 10) for j in range(1, k)]
         elif ch.isalpha():
             prev = [chr(65 + (ord(ch) * 7 + i * 13 + j * 11) % 26) for j in range(1, k)]
         else:
             prev = [ch] * (k - 1)
         glyphs = tx(cx, y, ch, fs, fill, cls=cls, weight=weight) + "".join(
-            tx(cx, round(y - j * L, 1), g, fs, fill, cls=cls, weight=weight) for j, g in enumerate(prev, 1))
-        out.append(f'<g class="{kind}{k}" style="--d:{(k - 1) * L:.0f}px;animation-delay:{delay + i * step:.2f}s">{glyphs}</g>')
+            tx(cx, round(y - sign * j * L, 1), g, fs, fill, cls=cls, weight=weight) for j, g in enumerate(prev, 1))
+        out.append(f'<g class="{kind}{k}" style="--d:{sign * len(prev) * L:.0f}px;animation-delay:{delay + i * step:.2f}s">{glyphs}</g>')
     out.append("</g>")
     return "".join(out)
 
 def reel_css(kind):
     k = 5 if kind == "flap" else 6
     if kind == "roll":   # the logbook sits below the fold: replay the roll
-        return replay(f"roll{k}", DUR["roll"], EASE["naples"], "transform:translateY(var(--d))")
+        return replay(f"roll{k}", DUR["roll"], EASE["naples"], "transform:translateY(var(--d))", PHASE["logbook"])
     dur, ease = (DUR["flap"], f"steps({k - 1})") if kind == "flap" else (DUR["roll"], EASE["naples"])
     return (f".{kind}{k}{{animation:{kind}{k} {dur}s {ease} both}} "
             f"@keyframes {kind}{k}{{from{{transform:translateY(var(--d))}}}} ")
@@ -650,7 +668,7 @@ def strip_bay(t, theme, mobile=False):
         head = (tx(28, 38, "WHERE I FLY AND CONTROL", "sm", t["s_title"], ls="title")
                 + tx(872, 38, "paper strips: the classic of every tower", "md", t["s_note"], cls="s", anchor="end", italic=True))
     desc = " ".join(f"{n}: {r}; {d.replace(' · ', ', ')}." for _, n, r, d in strips) + (f" {status_desc}" if status_desc else "")
-    style = replay("snap", DUR["snap"], EASE["snap"], "transform:translateX(-24px)") + f" .pulse{{animation:pulse {DUR['blink']}s {EASE['tick']} 3}} @keyframes pulse{{50%{{opacity:.25}}}}"   # online: three ticks, then steady
+    style = replay("snap", DUR["snap"], EASE["snap"], "transform:translateX(-24px)", PHASE["strips"]) + f" .pulse{{animation:pulse {DUR['blink']}s {EASE['tick']} 3}} @keyframes pulse{{50%{{opacity:.25}}}}"   # online: three ticks, then steady
     return doc(W, H, "Flight progress strips: where I fly and control", desc,
                f'<defs>{SHADOW}</defs><rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["s_bg"]}"/>{head}{"".join(rails)}{"".join(rows)}',
                style)
@@ -667,13 +685,13 @@ TYPE_S = .035   # seconds per typed character: the whole exchange stays inside S
 def radio(t, theme, mobile=False):
     W = NARROW if mobile else WIDE
     who_x, text_x, fs, width, lh = (28, 96, "sm", 36, 22) if mobile else (40, 118, "md", 70, 26)
-    rows, y, start, plan = [], 90, 0.5, []
+    rows, y, start, plan = [], 90, PHASE["radio"] + .5, []
     for who, role, txt in LINES:
         for j, chunk in enumerate(wrap(txt, width)):
             plan.append((who if j == 0 else "", role, chunk, y))
             y += lh
         y += 12
-    story = start + sum(len(c) * TYPE_S + .25 for _, _, c, _ in plan)
+    story = .5 + sum(len(c) * TYPE_S + .25 for _, _, c, _ in plan)
     if story > STORY_END:
         raise SystemExit(f"radio: the exchange takes {story:.1f}s > {STORY_END}s")
     total = REPLAY   # the exchange is typed again every REPLAY seconds; times below are shares of this cycle
@@ -696,7 +714,8 @@ def radio(t, theme, mobile=False):
             rows.append(tx(who_x, yy, who, "sm", col, weight=700))
         rows.append(tx(text_x, yy, chunk, fs, t["f_text"])
                     + f'<rect x="{text_x + w}" y="{yy-FS[fs]-3}" width="{w}" height="{FS[fs]+9}" fill="{t["f_panel"]}">'
-                      f'<animate attributeName="x" dur="{total:.2f}s" calcMode="discrete" fill="freeze" values="{text_x};{xs}" keyTimes="0;{kt}"/></rect>')
+                      f'<animate attributeName="x" dur="{total:.2f}s" calcMode="discrete" fill="freeze" '
+                      f'values="{text_x + w};{text_x};{xs}" keyTimes="0;{(start - .3) / total:.4f};{kt}"/></rect>')   # rest: full text
         t0 += dur + .25
     H = y + 18
     transcript = " ".join(f"{w}: {x}" for w, _, x in LINES)
@@ -782,15 +801,29 @@ def decode_metar(raw):
                   else "MVFR" if ceil <= 3000 or vis <= 8000 else "VFR")
     return out
 
-def windsock(x, y, raw, t):
-    """Top view of the field windsock: it points downwind and fills with speed (limp when calm,
-    straight out from 15 kt). On arrival it swings from limp into the observed wind once."""
-    m = re.search(r"\b(\d{3}|VRB)(\d{2,3})(?:G\d{2,3})?KT\b", raw)
-    if not m:
+def swing(was, now):
+    """Swing from the previous wind to this one; quiet if the wind did not change."""
+    old = wind_of(was) if was else None
+    if not old or (old[0] == now[0] and abs(old[1] - now[1]) < .01):
         return ""
+    turn = (old[0] - now[0] + 180) % 360 - 180   # the short way round
+    return f' class="sock" style="--r:{turn}deg;--s:{old[1] / now[1]:.2f}"'
+
+def wind_of(raw):
+    m = re.search(r"\b(\d{3}|VRB)(\d{2,3})(?:G\d{2,3})?KT\b", raw or "")
+    if not m:
+        return None
     vrb, kt = m.group(1) == "VRB", int(m.group(2))
     down = 180 if vrb or kt == 0 else (int(m.group(1)) + 180) % 360
-    fill = .35 if kt == 0 else .45 + .55 * min(kt, 15) / 15
+    return down, (.35 if kt == 0 else .45 + .55 * min(kt, 15) / 15)
+
+def windsock(x, y, raw, t, was=None):
+    """Top view of the field windsock: it points downwind and fills with speed (limp when calm,
+    straight out from 15 kt). On arrival it swings from limp into the observed wind once."""
+    w = wind_of(raw)
+    if not w:
+        return ""
+    down, fill = w
     stripes, n, L = [], 5, 26
     for i in range(n):   # a cone from the mouth (wide) to the tail, alternating bands
         x0, x1 = L * i / n, L * (i + 1) / n
@@ -799,7 +832,7 @@ def windsock(x, y, raw, t):
         stripes.append(f'<path d="M{x0:.1f} {-h0:.1f}L{x1:.1f} {-h1:.1f}L{x1:.1f} {h1:.1f}L{x0:.1f} {h0:.1f}Z" fill="{col}"/>')
     ring = f'<circle cx="{x}" cy="{y}" r="{L + 4}" fill="none" stroke="{t["f_foot"]}" stroke-dasharray="2 4" opacity=".6"/>'
     return (ring + f'<g transform="translate({x} {y}) rotate({down - 90}) scale({fill:.2f} 1)">'
-            f'<g class="sock">{"".join(stripes)}</g></g><circle cx="{x}" cy="{y}" r="2.5" fill="{t["f_head"]}"/>')
+            f'<g{swing(was, w)}>{"".join(stripes)}</g></g><circle cx="{x}" cy="{y}" r="2.5" fill="{t["f_head"]}"/>')
 
 def metar(t, theme, mobile=False):
     W = NARROW if mobile else WIDE
@@ -831,7 +864,8 @@ def metar(t, theme, mobile=False):
     H = y + 20 * len(foot) + 18
     cat = d["cat"]
     # wide: beside the category badge; mobile: the free sixth cell of the grid
-    body.append(windsock(x0 + 190 + 40, y - 3 * 52 - 8 + 2 * 52 + 12, raw, t) if mobile else windsock(W - x0 - 86 - 44, 45, raw, t))
+    was = (MOTION.get("metar", (None, None))[0] or {}).get("raw")
+    body.append(windsock(x0 + 190 + 40, y - 3 * 52 - 8 + 2 * 52 + 12, raw, t, was) if mobile else windsock(W - x0 - 86 - 44, 45, raw, t, was))
     if cat:
         col = CAT_COL[cat]
         bx = W - x0 - 86
@@ -839,9 +873,10 @@ def metar(t, theme, mobile=False):
                     + tx(bx + 43, 49, cat, "sm", col, anchor="middle", weight=700))
     desc = (f"Latest METAR for Naples Capodichino (LIRN): {raw}. Wind {d['wind']}, visibility {d['vis']}, "
             f"temperature and dew point {d['temp']}, QNH {d['qnh']}, flight category {cat or 'unknown'}. "
-            "A windsock seen from above points downwind and fills with the wind. Updated every 6 hours.")
+            "A windsock seen from above points downwind and fills with the wind; when the wind changed since the previous report "
+            "it swings from the old wind to the new one. Updated every 6 hours.")
     return doc(W, H, "Weather at the gate: Naples Capodichino METAR", desc, bezel(W, H, t, theme == "light") + head + "".join(body),
-               replay("sock", 1.2, EASE["naples"], "transform:rotate(-40deg) scaleX(.35)"))
+               replay("sock", 1.2, EASE["naples"], "transform:rotate(var(--r)) scaleX(var(--s))", PHASE["metar"]))
 
 # ============================================== logbook: stats and languages
 METRICS = (("CONTRIBUTIONS", "contributions"), ("COMMITS", "commits"), ("PULL REQUESTS", "prs"),
@@ -853,6 +888,15 @@ def lang_mix(s, n=5):
     top = [(k, v / total) for k, v in langs[:n]]
     rest = 1 - sum(p for _, p in top)
     return top + ([("Other", rest)] if rest > .005 else [])
+
+def logbook_value(x, y, val, prev, key, i, t):
+    """The number; if it changed since the previous fetch, it rolls from the old value and shows the delta."""
+    old = (prev or {}).get(key)
+    if not isinstance(old, int) or not val.isdigit() or old == int(val):
+        return tx(x, y, val, "xl", t["ink"], weight=700)   # unchanged: quiet
+    d = int(val) - old
+    return (reel(x, y, val, "xl", t["ink"], "roll", i * DUR["roll_step"], .04, weight=700, was=str(old))
+            + tx(x + len(val) * adv(FS["xl"]) + 8, y, f"{d:+d}", "sm", t["neon"]))
 
 def logbook(t, theme, mobile=False):
     W = NARROW if mobile else WIDE
@@ -877,7 +921,7 @@ def logbook(t, theme, mobile=False):
         else:
             cx, cy = x0 + i * 144, 80
         body.append(tx(cx, cy, lbl, "sm" if mobile else "xs", t["muted"], ls="label")
-                    + reel(cx, cy + 38, val, "xl", t["ink"], "roll", i * DUR["roll_step"], .04, weight=700))
+                    + logbook_value(cx, cy + 38, val, MOTION.get("stats", (None, None))[0], key, i, t))
     y = (76 + 3 * 66 - 6) if mobile else 146
     body.append(f'<line x1="{x0}" y1="{y}" x2="{W-x0}" y2="{y}" stroke="{t["rule"]}"/>')
     basis = "BY CODE SIZE" if s.get("basis") == "bytes" else "BY REPOSITORY"
@@ -906,7 +950,7 @@ def logbook(t, theme, mobile=False):
     frame = f'<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="{RAD["panel"]}" fill="{t["bg"]}" stroke="{t["edge"]}"/>'
     desc = ("Logbook for the last 12 months: " + ", ".join(f"{lbl.lower()} {s.get(k, 'unknown')}" for lbl, k in METRICS)
             + ". Languages in public repositories, " + basis.lower() + ": "
-            + ", ".join(f"{n} {p*100:.0f} percent" for n, p in mix) + ". Refreshed every 6 hours.")
+            + ", ".join(f"{n} {p*100:.0f} percent" for n, p in mix) + ". Refreshed every 6 hours; numbers that changed since the previous refresh roll to their new value and show the change.")
     return doc(W, H, "Logbook: GitHub activity and language mix", desc, frame + "".join(body), reel_css("roll"))
 
 # ============================================================ ATIS (quote)
@@ -941,6 +985,22 @@ def atis(t, theme, mobile=False, today=None):
                f"“{text}” {who}. A new quote and ATIS letter every day.", frame + "".join(body))
 
 # =============================================================== skyline
+def changed_weeks(data, weeks):
+    """Indexes (into `weeks`) of the weeks whose days differ from the previous fetch, matched by date."""
+    prev = MOTION.get("contributions", (None, None))[0]
+    if not prev or not prev.get("weeks") or not data.get("from"):
+        return set()
+    off = len(data["weeks"]) - len(weeks)   # mobile shows the last weeks only
+    start = date.fromisoformat(data["from"])
+    pstart = date.fromisoformat(prev["from"])
+    out = set()
+    for i, wk in enumerate(weeks):
+        j = (start - pstart).days // 7 + off + i
+        old = prev["weeks"][j] if 0 <= j < len(prev["weeks"]) else None
+        if old != wk:
+            out.add(i)
+    return out
+
 def skyline(t, theme, mobile=False):
     W, H = (NARROW, 196) if mobile else (WIDE, 196)
     data = load("contributions") or {"user": "Denis7Kom", "total": 0, "from": "", "to": "", "weeks": [[0] * 7]}
@@ -956,7 +1016,9 @@ def skyline(t, theme, mobile=False):
     rise = 1.0 / max(len(weeks), 1)                 # the city rises week by week, oldest first, within REVEAL_END
     for w in range(len(weeks) - 1, -1, -1):        # far weeks first
         gx, gy = ox + w * WX + 7 * DX, oy + w * WY + 7 * DY
-        parts.append(f'<g class="rise" style="transform-origin:{gx:.0f}px {gy:.0f}px;animation-delay:{w * rise:.2f}s">')
+        grew = changed_weeks(data, weeks)
+        parts.append(f'<g class="rise" style="transform-origin:{gx:.0f}px {gy:.0f}px;animation-delay:{w * rise:.2f}s">'
+                     if w in grew else "<g>")
         for d, c in enumerate(weeks[w]):            # back days first
             x, y = ox + w * WX + d * DX, oy + w * WY + d * DY
             if c == 0:
@@ -977,12 +1039,13 @@ def skyline(t, theme, mobile=False):
     desc_sub = f"{data['user']}, {data['from']} to {data['to']}, {data['total']} contributions"
     return doc(W, H, "Contribution skyline",
                f"Isometric view of the public GitHub contribution calendar, {desc_sub}"
-               f"{', last 26 weeks shown' if mobile else ''}. Taller columns mean more contributions that day.",
+               f"{', last 26 weeks shown' if mobile else ''}. Taller columns mean more contributions that day; "
+               "weeks that changed since the previous refresh rise again.",
                f'<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="{RAD["panel"]}" fill="{t["bg"]}" stroke="{t["edge"]}"/>'
                f'<g>{"".join(parts)}</g>'
                + tx(x0, 38, "FLIGHT LOG · CONTRIBUTION SKYLINE", "sm", t["neon"], ls="title")
                + tx(x0, 60, sub, "sm" if mobile else "xs", t["muted"]),
-               replay("rise", .45, EASE["naples"], "transform:scaleY(.25)"))
+               replay("rise", .45, EASE["naples"], "transform:scaleY(.25)", PHASE["skyline"]))
 
 # ================================================================== checks
 def check_type(svg, mobile):
@@ -1029,6 +1092,26 @@ def check_motion(name, svg):
         bad.append(f"{name}: {kb:.0f} KB > {MAX_KB} KB")
     return bad, bool(rhythms)
 
+def motion_state():
+    """Remember the previous fetch of each data source, so motion can show the change. The state moves
+    on only when a source brings a new fetch; re-renders of the same data keep the same delta."""
+    f = DATA / "motion.json"
+    st = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    for src, ident in (("stats", lambda d: d.get("fetched")), ("metar", lambda d: d.get("fetched")),
+                       ("contributions", lambda d: f'{d.get("to")}/{d.get("total")}/{sum(map(sum, d.get("weeks", [])))}')):
+        now = load(src)
+        if not now:
+            continue
+        keep = {k: v for k, v in now.items() if k != "languages"}
+        rec = st.get(src)
+        if not rec:
+            rec = {"id": ident(now), "prev": None, "cur": keep}
+        elif rec["id"] != ident(now):
+            rec = {"id": ident(now), "prev": rec["cur"], "cur": keep}
+        st[src] = rec
+        MOTION[src] = (rec["prev"], rec["cur"])
+    f.write_text(json.dumps(st, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
 # ==================================================================== main
 PANELS = (("boarding-pass", boarding_pass), ("radar", radar), ("ratings", ratings), ("strips", strip_bay),
           ("radio", radio), ("metar", metar), ("logbook", logbook), ("atis", atis), ("skyline", skyline))
@@ -1037,6 +1120,7 @@ def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     out.mkdir(parents=True, exist_ok=True)
     failures, count, looping = [], 0, set()
+    motion_state()
     for theme, t in T.items():
         for fg, bg, need in colour_pairs(t):
             ratio = contrast(fg, bg)

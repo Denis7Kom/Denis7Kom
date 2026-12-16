@@ -1,12 +1,12 @@
 <!-- Grafica: .github/assets/flight/*.svg, generata da .github/scripts/profile_art.py (tema scuro e chiaro, contrasto WCAG AA). -->
 
-<picture>
+<a href="./.github/assets/flight/boarding-pass-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/boarding-pass-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/boarding-pass-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/boarding-pass-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/boarding-pass-light.svg">
   <img src="./.github/assets/flight/boarding-pass-light.svg" width="900" alt="Carta d'imbarco, volo DEN 777 da Mosca (SVO) a Napoli (NAP). Passeggero: Denis Komarov. Classe: sicurezza delle applicazioni e ciclo di sviluppo sicuro. Gate: disponibile. Posto: stage, ruolo junior o freelance.">
-</picture>
+</picture></a>
 
 # Precisione di Mosca. Mestiere di Napoli.
 
@@ -18,13 +18,13 @@ Studente di Informatica all'Università di Salerno · Napoli · italiano, ingles
 
 ## Traffico
 
-<picture>
+<a href="./.github/assets/flight/radar-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/radar-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/radar-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/radar-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/radar-light.svg">
   <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Radar di avvicinamento all'aeroporto di Napoli, pista 05/23. Ogni traccia è un progetto; più è vicina all'aeroporto, più è recente il mio lavoro (anelli a 1, 2, 4 e 8 mesi). VS01 VibeShop: concluso, team lead, Java e MySQL. AU02 Appunti Unisa: concluso, regole di sicurezza Firestore. FD03 FantaD: concluso, accesso e PKCE, React Native e Supabase. AV04 denis-aviation: attivo, progetto personale, WebGL e Firebase. BN06 BINARIO: concluso, progetto personale, guida ai treni italiani in tre lingue, Three.js. SB05 Spring Boot: in studio, in salita.">
-</picture>
+</picture></a>
 
 | Nominativo | Progetto | Il mio contributo |
 |---|---|---|
@@ -37,13 +37,13 @@ Studente di Informatica all'Università di Salerno · Napoli · italiano, ingles
 
 ## Abilitazioni
 
-<picture>
+<a href="./.github/assets/flight/ratings-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/ratings-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/ratings-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/ratings-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/ratings-light.svg">
   <img src="./.github/assets/flight/ratings-light.svg" width="900" alt="Abilitazioni. Abilitato, usato nei progetti: Java, JSP e Servlet, MySQL, HTML, CSS, JavaScript, TypeScript, React Native, Firebase, Supabase, Git e GitHub Actions. Sicurezza, nel codice: SQL parametrizzato, filtri di accesso, route per ruolo, regole Firestore, recupero con PKCE, test delle regole in CI. Reti: esperienza da sistemista. In addestramento: Spring Boot, DevSecOps, DevOps, penetration testing, SOC, compliance.">
-</picture>
+</picture></a>
 
 Il mio focus: sviluppo sicuro di applicazioni e siti e realizzazione di sistemi di protezione. Le prove di ogni voce di sicurezza sono nella checklist qui sotto.
 
@@ -62,13 +62,13 @@ Ogni voce rimanda al codice in cui l'ho applicata.
 
 ## Strip di volo
 
-<picture>
+<a href="./.github/assets/flight/strips-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/strips-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/strips-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/strips-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/strips-light.svg">
   <img src="./.github/assets/flight/strips-light.svg" width="900" alt="Strip di progresso del volo, riportate nel testo qui sotto.">
-</picture>
+</picture></a>
 
 <details>
 <summary>Versione testuale delle strip</summary>
@@ -84,13 +84,13 @@ Di più su [denis-aviation](https://denis7kom.github.io/denis-aviation/#atc).
 
 ## Autorizzazione
 
-<picture>
+<a href="./.github/assets/flight/radio-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/radio-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/radio-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/radio-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/radio-light.svg">
   <img src="./.github/assets/flight/radio-light.svg" width="900" alt="Comunicazione radio con Fiumicino Delivery, trascritta qui sotto.">
-</picture>
+</picture></a>
 
 <details>
 <summary>Trascrizione</summary>
@@ -104,39 +104,39 @@ Di più su [denis-aviation](https://denis7kom.github.io/denis-aviation/#atc).
 
 ## Dati di volo
 
-<picture>
+<a href="./.github/assets/flight/metar-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/metar-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/metar-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/metar-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/metar-light.svg">
   <img src="./.github/assets/flight/metar-light.svg" width="900" alt="Meteo in tempo reale a Napoli Capodichino (LIRN): l'ultimo METAR con vento, visibilità, temperatura, pressione e categoria di volo. Aggiornato ogni 6 ore.">
-</picture>
+</picture></a>
 
-<picture>
+<a href="./.github/assets/flight/logbook-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/logbook-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/logbook-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/logbook-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/logbook-light.svg">
   <img src="./.github/assets/flight/logbook-light.svg" width="900" alt="Diario di bordo degli ultimi 12 mesi: contributi, commit, pull request, issue, stelle e repository pubblici, con la ripartizione dei linguaggi nei repository pubblici. Aggiornato ogni 6 ore.">
-</picture>
+</picture></a>
 
-<picture>
+<a href="./.github/assets/flight/skyline-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/skyline-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/skyline-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/skyline-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/skyline-light.svg">
   <img src="./.github/assets/flight/skyline-light.svg" width="900" alt="Skyline dei contributi: vista isometrica del calendario pubblico dei contributi. Colonne più alte, più contributi.">
-</picture>
+</picture></a>
 
 <sub>[Calendario dei contributi](https://github.com/Denis7Kom) · [Modello 3D](./.github/assets/cinema/skyline.stl) · [gh-skyline](https://github.com/github/gh-skyline)</sub>
 
-<picture>
+<a href="./.github/assets/flight/atis-light.svg" title="Open the image: the animation plays again"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./.github/assets/flight/atis-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/atis-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/atis-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/atis-light.svg">
   <img src="./.github/assets/flight/atis-light.svg" width="900" alt="Citazione del giorno come bollettino ATIS di Napoli. Ogni giorno una nuova citazione e una nuova lettera ATIS.">
-</picture>
+</picture></a>
 
 **Gate aperto:** stage in Italia, freelance e ruoli internazionali. [Scrivimi su Telegram](https://t.me/dionigi) con il ruolo in due righe.
 
