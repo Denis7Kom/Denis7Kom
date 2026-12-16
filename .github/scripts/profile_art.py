@@ -272,15 +272,16 @@ def barcode(x, y, h, seed="Denis7Kom"):
         cx += w + 1 + (ord(ch) >> 3) % 2
     return "".join(out)
 
-def glitch_barcode(x, y, h, col):
-    """The barcode cut into horizontal bands; each band jerks sideways on its own (a scan glitch)."""
-    bars, n = barcode(x, y, h), len(BP_GLITCH)
-    out = []
-    for i in range(n):
-        y0, y1 = y + h * i / n, y + h * (i + 1) / n
-        out.append(f'<clipPath id="bc{i}c"><rect x="{x - 8}" y="{y0:.1f}" width="200" height="{y1 - y0:.1f}"/></clipPath>'
-                   f'<g clip-path="url(#bc{i}c)"><g class="bc{i}" fill="{col}">{bars}</g></g>')
-    return "".join(out)
+def wave_barcode(x, y, h, col):
+    """Each bar jerks sideways, the next bar a moment later and the other way: a wave of snaps runs
+    along the code, every bar yanking its neighbour. Hard steps, no easing."""
+    out, cx = [], x
+    for i, ch in enumerate("Denis7Kom" * 3):
+        w = 1 + (ord(ch) + i) % 3
+        out.append(f'<rect class="bar" x="{cx}" y="{y}" width="{w}" height="{h}" '
+                   f'style="--j:{BAR_JERK if i % 2 else -BAR_JERK}px;animation-delay:{BAR_T0 + i * BAR_STEP:.2f}s"/>')
+        cx += w + 1 + (ord(ch) >> 3) % 2
+    return f'<g fill="{col}">{"".join(out)}</g>'
 
 def typed(x, y, s, fs, ink, cursor, bg):
     """A line that types itself, holds, erases and types again: a paper-coloured cover steps away
@@ -298,22 +299,17 @@ BP_TITLE = "Boarding pass, flight DEN 777, Moscow SVO to Naples NAP"
 BP_DESC = ("Passenger Denis Komarov. Class: application security and secure development lifecycle (AppSec, SSDLC). "
            "Gate: open to work. Seat: internship or junior role, or freelance. "
            "A small aircraft flies once along the route from Moscow to Naples. The passenger name types and erases "
-           "in a loop, the gate status pulses softly and the barcode glitches.")
+           "in a loop, the gate status pulses softly and each barcode bar snaps sideways in a wave.")
 # Three loops on one 8 s beat (Den asked for them to run forever): the gate breathes 4 times, the name types,
-# holds and erases once, the barcode glitches 4 times. Resting state = everything shown, so reduced motion is still.
+# holds and erases once, the barcode runs a wave of snaps twice. Resting state = everything shown, so reduced motion is still.
 BP_BEAT = 8.0
-BP_GLITCH = ((0, 2, 0, -3, 0), (0, -4, 3, 0, 0), (0, 3, -2, 4, 0))   # px per band, one burst: hard cuts
+BAR_JERK, BAR_T0, BAR_STEP, BAR_BEAT = 3, .4, .07, BP_BEAT / 2   # px; first bar at .4 s; delay between bars; two waves per beat
 BP_NAME = "DENIS KOMAROV"
 def bp_style():
     b, n, w = BP_BEAT, len(BP_NAME), len(BP_NAME) * adv(FS["md"])
-    glitch = ""
-    for i, shifts in enumerate(BP_GLITCH):
-        keys = []
-        for start in (8 + 2 * i, 33 - i, 58 + i, 83 - 2 * i):   # a burst every ~2 s, the bands out of step
-            for j, dx in enumerate(shifts):
-                keys.append(f"{start + j * .8:.1f}%{{transform:translateX({dx}px)}}")
-        glitch += (f".bc{i}{{animation:bc{i} {b:g}s steps(1,end) infinite}} "
-                   f"@keyframes bc{i}{{0%,100%{{transform:none}} {' '.join(keys)}}} ")
+    glitch = (f".bar{{animation:bar {BAR_BEAT:g}s steps(1,end) infinite}} "
+              "@keyframes bar{0%{transform:none} 1.5%{transform:translateX(var(--j))} 3.5%{transform:translateX(calc(var(--j) * -.5))}"
+              " 5.5%{transform:none}} ")
     return (".route{stroke-dasharray:4 7} " + reel_css("flap") +
             f".gate{{animation:breathe {b / 4:g}s ease-in-out 1s infinite}} "
             "@keyframes breathe{50%{opacity:.4}} "
@@ -360,7 +356,7 @@ def boarding_pass(t, theme, mobile=False):
                 tx(28, stub_y + 76, "DEN 777", "xl", t["stub_ink"], cls="s"),
                 tx(228, stub_y + 30, "TO", "sm", t["stub_muted"], ls="label"), tx(318, stub_y + 30, "GATE", "sm", t["stub_muted"], ls="label"),
                 tx(228, stub_y + 58, "NAP", "lg", t["stub_ink"], cls="s"), tx(318, stub_y + 58, "OPEN", "lg", t["stub_ink"], cls="s"),
-                glitch_barcode(228, stub_y + 72, 26, t["stub_ink"])]
+                wave_barcode(228, stub_y + 72, 26, t["stub_ink"])]
     else:
         arc = '<path id="arc" d="M176 128 Q366 34 494 126"/>'
         body = [
@@ -388,7 +384,7 @@ def boarding_pass(t, theme, mobile=False):
                 tx(694, 126, "TO", "xs", t["stub_muted"], ls="label"), tx(790, 126, "GATE", "xs", t["stub_muted"], ls="label"),
                 tx(694, 154, "NAP", "lg", t["stub_ink"], cls="s"), tx(790, 154, "OPEN", "lg", t["stub_ink"], cls="s"),
                 tx(694, 186, "github.com/Denis7Kom", "xs", t["stub_muted"]),
-                glitch_barcode(694, 204, 54, t["stub_ink"])]
+                wave_barcode(694, 204, 54, t["stub_ink"])]
     (qx, qy), (ex, ey) = [tuple(map(float, xy)) for xy in re.findall(r"([\d.]+) ([\d.]+)", arc)[1:3]]
     landed = math.degrees(math.atan2(ey - qy, ex - qx))   # heading at the end of the route
     route = (f'<use href="#arc" fill="none" stroke="{t["muted"]}" stroke-width="2" class="route"/>'
