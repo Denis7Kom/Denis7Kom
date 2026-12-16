@@ -46,6 +46,10 @@ DUR = dict(reveal=.6, stagger=.2, blink=.5, flap=.5, flap_step=.05, roll=.9, rol
 #   * a CSS reveal ends by REVEAL_END; a SMIL story (plane, climb-out, typed radio) plays once, by STORY_END
 #   * no SVG over MAX_KB
 LOOP_CARDS = ("radar", "radio")
+# Cards below the fold finish their entrance before anyone scrolls to them (an <img> SVG cannot see the
+# viewport). So they replay it: the same entrance every REPLAY seconds, still for the rest of the cycle.
+REPLAY = 20.0
+REPLAY_CARDS = ("ratings", "strips", "radio", "metar", "logbook", "skyline")
 REVEAL_END, STORY_END, MAX_KB = 1.5, 12.0, 200
 
 def adv(fs):
@@ -173,8 +177,13 @@ def legend(x, y, cols, text_col, fs="xs", anchor_end=False):
         cx += 20 + len(lbl) * adv(FS[fs]) + 14
     return "".join(out)
 
-SLIDE = (f".in{{animation:in {DUR['reveal']}s {EASE['naples']} both}} "
-         "@keyframes in{from{transform:translateX(-24px)}to{transform:none}}")  # moves only: never hidden
+def replay(cls, dur, ease, frm, to="transform:none"):
+    """An entrance that plays for `dur` seconds at the start of every REPLAY cycle and rests otherwise."""
+    stop = dur / REPLAY * 100
+    return (f".{cls}{{animation:{cls} {REPLAY:.0f}s linear infinite both}} "
+            f"@keyframes {cls}{{0%{{{frm};animation-timing-function:{ease}}}{stop:.2f}%,100%{{{to}}}}} ")
+
+SLIDE = replay("in", DUR["reveal"], EASE["naples"], "transform:translateX(-24px)")  # moves only: never hidden
 
 def reel(x, y, s, fs, fill, kind, delay=0.0, step=0.0, anchor=None, weight=None, cls="m"):
     """Characters on reels, clipped to one line: a split-flap board (kind="flap", Moscow: hard steps)
@@ -208,6 +217,8 @@ def reel(x, y, s, fs, fill, kind, delay=0.0, step=0.0, anchor=None, weight=None,
 
 def reel_css(kind):
     k = 5 if kind == "flap" else 6
+    if kind == "roll":   # the logbook sits below the fold: replay the roll
+        return replay(f"roll{k}", DUR["roll"], EASE["naples"], "transform:translateY(var(--d))")
     dur, ease = (DUR["flap"], f"steps({k - 1})") if kind == "flap" else (DUR["roll"], EASE["naples"])
     return (f".{kind}{k}{{animation:{kind}{k} {dur}s {ease} both}} "
             f"@keyframes {kind}{k}{{from{{transform:translateY(var(--d))}}}} ")
@@ -639,8 +650,7 @@ def strip_bay(t, theme, mobile=False):
         head = (tx(28, 38, "WHERE I FLY AND CONTROL", "sm", t["s_title"], ls="title")
                 + tx(872, 38, "paper strips: the classic of every tower", "md", t["s_note"], cls="s", anchor="end", italic=True))
     desc = " ".join(f"{n}: {r}; {d.replace(' · ', ', ')}." for _, n, r, d in strips) + (f" {status_desc}" if status_desc else "")
-    style = (f".snap{{animation:snap {DUR['snap']}s {EASE['snap']} both}} "   # slide in, click into the holder
-             "@keyframes snap{from{transform:translateX(-24px)}to{transform:none}}") + f" .pulse{{animation:pulse {DUR['blink']}s {EASE['tick']} 3}} @keyframes pulse{{50%{{opacity:.25}}}}"   # online: three ticks, then steady
+    style = replay("snap", DUR["snap"], EASE["snap"], "transform:translateX(-24px)") + f" .pulse{{animation:pulse {DUR['blink']}s {EASE['tick']} 3}} @keyframes pulse{{50%{{opacity:.25}}}}"   # online: three ticks, then steady
     return doc(W, H, "Flight progress strips: where I fly and control", desc,
                f'<defs>{SHADOW}</defs><rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["s_bg"]}"/>{head}{"".join(rails)}{"".join(rows)}',
                style)
@@ -663,7 +673,10 @@ def radio(t, theme, mobile=False):
             plan.append((who if j == 0 else "", role, chunk, y))
             y += lh
         y += 12
-    total = start + sum(len(c) * TYPE_S + .25 for _, _, c, _ in plan)
+    story = start + sum(len(c) * TYPE_S + .25 for _, _, c, _ in plan)
+    if story > STORY_END:
+        raise SystemExit(f"radio: the exchange takes {story:.1f}s > {STORY_END}s")
+    total = REPLAY   # the exchange is typed again every REPLAY seconds; times below are shares of this cycle
     t0 = start
     cw = adv(FS[fs])
     segs, speaker = [], ""   # (from, to, callsign, role): who holds the push-to-talk, for the meter
@@ -690,10 +703,10 @@ def radio(t, theme, mobile=False):
     head = (f'<circle cx="{who_x+4}" cy="46" r="6" fill="{t["f_live"]}" class="live"/>'
             + tx(who_x + 20, 51, "FIUMICINO DELIVERY", "sm", t["f_head"], ls="title")
             + ptt_meter(W - who_x, 51, segs, total, t))
+    body = (f'<defs><clipPath id="pc"><rect x="12" y="12" width="{W-24}" height="{H-24}" rx="{RAD["inner"]}"/></clipPath></defs>'
+            f'{bezel(W, H, t, theme == "light")}{head}<g clip-path="url(#pc)">{"".join(rows)}</g>').replace('fill="freeze"', 'repeatCount="indefinite"')
     return doc(W, H, "Radio exchange with Fiumicino Delivery: IFR clearance to Junior Developer",
-               f"{transcript} The text is typed once, line by line.",
-               f'<defs><clipPath id="pc"><rect x="12" y="12" width="{W-24}" height="{H-24}" rx="{RAD["inner"]}"/></clipPath></defs>'
-               f'{bezel(W, H, t, theme == "light")}{head}<g clip-path="url(#pc)">{"".join(rows)}</g>',
+               f"{transcript} The text is typed line by line, again every {REPLAY:.0f} seconds.", body,
                f".live{{animation:b 1.2s {EASE['tick']} infinite}} @keyframes b{{50%{{opacity:.35}}}}")   # on air: the second looping card
 
 def ptt_meter(x_end, y, segs, total, t, bars=9):
@@ -828,7 +841,7 @@ def metar(t, theme, mobile=False):
             f"temperature and dew point {d['temp']}, QNH {d['qnh']}, flight category {cat or 'unknown'}. "
             "A windsock seen from above points downwind and fills with the wind. Updated every 6 hours.")
     return doc(W, H, "Weather at the gate: Naples Capodichino METAR", desc, bezel(W, H, t, theme == "light") + head + "".join(body),
-               f".sock{{animation:sock 1.2s {EASE['naples']} both}} @keyframes sock{{from{{transform:rotate(-40deg) scaleX(.35)}}}}")
+               replay("sock", 1.2, EASE["naples"], "transform:rotate(-40deg) scaleX(.35)"))
 
 # ============================================== logbook: stats and languages
 METRICS = (("CONTRIBUTIONS", "contributions"), ("COMMITS", "commits"), ("PULL REQUESTS", "prs"),
@@ -969,7 +982,7 @@ def skyline(t, theme, mobile=False):
                f'<g>{"".join(parts)}</g>'
                + tx(x0, 38, "FLIGHT LOG · CONTRIBUTION SKYLINE", "sm", t["neon"], ls="title")
                + tx(x0, 60, sub, "sm" if mobile else "xs", t["muted"]),
-               f".rise{{animation:rise .45s {EASE['naples']} both}} @keyframes rise{{from{{transform:scaleY(.25)}}}}")
+               replay("rise", .45, EASE["naples"], "transform:scaleY(.25)"))
 
 # ================================================================== checks
 def check_type(svg, mobile):
@@ -989,7 +1002,11 @@ def check_motion(name, svg):
     for cls, anim, dur, rest in re.findall(r"\.([\w-]+)\{[^}]*?animation:([\w-]+) ([\d.]+)s([^;}]*)", css):
         dur = float(dur)
         if "infinite" in rest:
-            rhythms.add(dur)
+            if dur == REPLAY:
+                if name not in REPLAY_CARDS:
+                    bad.append(f"{name}: .{cls} replays, but only {', '.join(REPLAY_CARDS)} may")
+            else:
+                rhythms.add(dur)
             continue
         n = re.search(r"\s(\d+)(?:\s|$)", rest)
         end = delays.get(cls, 0) + dur * (int(n.group(1)) if n else 1)
@@ -998,6 +1015,8 @@ def check_motion(name, svg):
     for tag in re.findall(r"<animate\w*[^>]*>", svg):
         dur = float(re.search(r'dur="([\d.]+)s"', tag).group(1))
         if 'repeatCount="indefinite"' in tag:
+            if dur == REPLAY and name in REPLAY_CARDS:
+                continue
             rhythms.add(dur)
         elif dur > STORY_END:
             bad.append(f"{name}: SMIL story of {dur:.1f}s > {STORY_END}s")
