@@ -270,12 +270,12 @@ def boarding_pass(t, theme, mobile=False):
 TARGETS = [  # code, project, status, bearing, last, label side
     ("VS01", "VibeShop", "done", 300, "2026-07-07", "right"),
     ("AU02", "Appunti Unisa", "done", 28, "2026-10-31", "right"),
-    ("FD03", "FantaD", "done", 170, "2026-12-05", "right"),
+    ("FD03", "FantaD", "done", 140, "2026-12-05", "right"),
     ("AV04", "denis-aviation", "active", 205, None, "left"),
     ("BN06", "BINARIO", "done", 100, "2026-11-14", "right"),
 ]
 LEARNING = ("SB05", "Spring Boot", 50)          # climbs out on runway 05
-RINGS = ((0, .2), (1, .4), (2, .55), (4, .75), (8, 1.0))   # months ago -> share of the radius
+RINGS = ((0, .26), (1, .44), (2, .6), (4, .78), (8, 1.0))   # months ago -> share of the radius
 SWEEP = 6.0
 RADAR_DESC = ("Distance from Naples airport shows how long ago I last worked on each project; the rings mark 1, 2, 4 and "
               "8 months. In progress now: denis-aviation (AV04, WebGL and Firebase). Learning: Spring Boot (SB05), climbing "
@@ -305,7 +305,7 @@ def radar(t, theme, mobile=False, today=None):
     today = today or datetime.now(timezone.utc).date()
     chart = theme == "light"
     if mobile:
-        W, H, CX, CY, R = NARROW, 470, 220, 246, 158
+        W, H, CX, CY, R = NARROW, 480, 220, 252, 168
     else:
         W, H, CX, CY, R = WIDE, 480, 450, 240, 190
     hl = halo(t)
@@ -328,35 +328,93 @@ def radar(t, theme, mobile=False, today=None):
     labels = []
     for months, rr in RINGS[2 if mobile else 1:]:  # ring labels on the south spoke: the quiet side of the scope
         lx, ly = pt(180, rr)
-        labels.append(tx(lx - 6, ly - 5, f"{months} MO", "xs" if not mobile else "sm", t["r_lbl"], anchor="end", extra=hl))
+        labels.append(tx(lx + 6, ly - 5, f"{months} MO", "xs" if not mobile else "sm", t["r_lbl"], extra=hl))
     labels.append(tx(CX - 16, CY + 5, "LIRN", "sm", t["r_text"], anchor="end", weight=700, extra=hl))
 
     nf, cf = ("sm", "xs") if not mobile else ("sm", "sm")
-    targets = []
-    for code, name, st, brg, last, side in TARGETS:
+    # obstacles the labels must avoid: airfield label, runway, ring labels
+    lirn_w = 4 * adv(FS["sm"])
+    obstacles = [(CX - 16 - lirn_w, CY - 9, lirn_w, 16), (CX - 14, CY - 14, 28, 28)]
+    for months, rr in RINGS[2 if mobile else 1:]:
+        lx, ly = pt(180, rr)
+        fs_r = FS["xs" if not mobile else "sm"]
+        w = len(f"{months} MO") * adv(fs_r)
+        obstacles.append((lx + 6, ly - 5 - fs_r, w, fs_r + 4))
+
+    items = []  # (key, x, y, status, lines, final drawing info)
+    for code, name, st, brg, last, _side in TARGETS:
         x, y = pt(brg, ring_range(months_ago(last, today)))
-        col = t[st]
-        left = side == "left"
-        lx = x - 14 if left else x + 14
-        anchor = "end" if left else None
         hero = st == "active"
-        name_col = col if hero else t["r_text"]
-        text = tx(lx, y + 5, name, nf, name_col, anchor=anchor, weight=700 if hero else None, extra=hl)
-        sub = ("IN PROGRESS · " if hero else "") + ("" if mobile else code)
-        sub = sub.rstrip(" ·")
+        lines = [(name, nf, t[st] if hero else t["r_text"], 700 if hero else None, None)]
+        sub = "IN PROGRESS" if hero else ("" if mobile else code)   # the hero's tag replaces its code
         if sub:
-            text += tx(lx, y + 21, sub, cf, col if hero else t["r_sub"], anchor=anchor, ls="label" if hero else None, extra=hl)
-        ring = (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="14" fill="none" stroke="{col}" stroke-width="1.5" opacity=".55"/>'
-                if hero else "")
-        blip = f'<circle cx="{x:.1f}" cy="{y:.1f}" r="11" fill="{col}" class="blip" style="animation-delay:{brg / 360 * SWEEP:.2f}s"/>'
-        targets.append(blip + ring + marker(st, x, y, col) + text)
+            lines.append((sub, cf, t[st] if hero else t["r_sub"], None, "label" if hero else None))
+        items.append(dict(key=code, x=x, y=y, st=st, brg=brg, lines=lines, hero=hero))
     code, name, brg = LEARNING
-    sx, sy = pt(brg, .08); fx, fy = pt(brg, RINGS[0][1])
-    sb = tx(14, 5, f"{name} ↑", nf, t["learning"], weight=700, extra=hl)
-    sb += tx(14, 21, "LEARNING" + ("" if mobile else f" · {code}"), cf, t["learning"], ls="label", extra=hl)
-    targets.append(f'<path id="dep" d="M{sx:.1f} {sy:.1f} L{fx:.1f} {fy:.1f}" fill="none"/>'
-                   f'<g>{marker("learning", 0, 0, t["learning"])}{sb}'
-                   '<animateMotion dur="6s" repeatCount="1" fill="freeze"><mpath href="#dep"/></animateMotion></g>')
+    fx, fy = pt(brg, RINGS[0][1])
+    items.append(dict(key=code, x=fx, y=fy, st="learning", brg=brg, hero=False, learning=True,
+                      lines=[(f"{name} ↑", nf, t["learning"], 700, None),
+                             ("LEARNING" + ("" if mobile else f" · {code}"), cf, t["learning"], None, "label")]))
+    markers = [(it["x"] - 9, it["y"] - 9, 18, 18) for it in items]
+    zones = [(it["x"] - 20, it["y"] - 20, 40, 40) for it in items]  # soft berth, so a label never reads as another target's
+
+    def block_size(lines):
+        w = max(len(s_) * (adv(FS[f]) + (LS[l] if l else 0)) for s_, f, _, _, l in lines)
+        return w, 16 * len(lines)
+
+    def overlap(a_, b_):
+        ax, ay, aw, ah = a_; bx, by, bw, bh = b_
+        return max(0, min(ax + aw, bx + bw) - max(ax, bx)) * max(0, min(ay + ah, by + bh) - max(ay, by))
+
+    def outside(box):
+        bx, by, bw, bh = box
+        far = max(math.hypot(px - CX, py - CY) for px in (bx, bx + bw) for py in (by, by + bh))
+        return max(0, far - (R + 24)) * 40
+
+    # place crowded inner targets first, the hero before everyone
+    order = sorted(items, key=lambda it: (not it["hero"], math.hypot(it["x"] - CX, it["y"] - CY)))
+    placed = []
+    for it in order:
+        w, h = block_size(it["lines"])
+        x, y = it["x"], it["y"]
+        cands = [("start", x + 14, y - 9), ("end", x - 14, y - 9),
+                 ("start", x + 12, y - h - 4), ("end", x - 12, y - h - 4),
+                 ("start", x + 12, y + 8), ("end", x - 12, y + 8),
+                 ("middle", x, y - h - 12), ("middle", x, y + 14)]
+        best = None
+        for rank, (anc, ax, top) in enumerate(cands):
+            left = ax if anc == "start" else ax - w if anc == "end" else ax - w / 2
+            box = (left - 2, top, w + 4, h)
+            hard = sum(overlap(box, o) for o in obstacles + placed + markers)
+            soft = sum(overlap(box, z) for z, other in zip(zones, items) if other is not it)
+            cost = hard * 1000 + soft * 10 + outside(box) + rank
+            if best is None or cost < best[0]:
+                best = (cost, anc, ax, top, box, hard)
+        if best[5] > 0:  # every candidate overlaps text or a marker: fail the build instead of shipping a clash
+            raise SystemExit(f"radar {theme}{' mobile' if mobile else ''}: no free spot for the {it['key']} label")
+        _, anc, ax, top, box, _ = best
+        placed.append(box)
+        it["label"] = (anc, ax, top)
+
+    targets = []
+    for it in items:
+        anc, ax, top = it["label"]
+        col = t[it["st"]]
+        anchor = None if anc == "start" else anc
+        dx, dy = (it["x"], it["y"]) if it.get("learning") else (0, 0)   # the learning target moves: draw relative
+        text = "".join(tx(round(ax - dx, 1), round(top + 14 + i * 16 - dy, 1), s_, f, c, anchor=anchor, weight=wt, ls=l, extra=hl)
+                       for i, (s_, f, c, wt, l) in enumerate(it["lines"]))
+        if it.get("learning"):
+            sx, sy = pt(it["brg"], .08)
+            targets.append(f'<path id="dep" d="M{sx:.1f} {sy:.1f} L{it["x"]:.1f} {it["y"]:.1f}" fill="none"/>'
+                           f'<g>{marker("learning", 0, 0, col)}{text}'
+                           '<animateMotion dur="6s" repeatCount="1" fill="freeze"><mpath href="#dep"/></animateMotion></g>')
+            continue
+        ring = (f'<circle cx="{it["x"]:.1f}" cy="{it["y"]:.1f}" r="14" fill="none" stroke="{col}" stroke-width="1.5" opacity=".55"/>'
+                if it["hero"] else "")
+        blip = (f'<circle cx="{it["x"]:.1f}" cy="{it["y"]:.1f}" r="11" fill="{col}" class="blip" '
+                f'style="animation-delay:{it["brg"] / 360 * SWEEP:.2f}s"/>')
+        targets.append(blip + ring + marker(it["st"], it["x"], it["y"], col) + text)
 
     frame_edge = f' stroke="{t["edge"]}"' if chart else ""
     frame = f'<rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["r_bg"]}"{frame_edge}/>'
