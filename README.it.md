@@ -23,7 +23,7 @@ Studente di Informatica all'Università di Salerno · Napoli · italiano, ingles
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/radar-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/radar-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/radar-light.svg">
-  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Radar di avvicinamento all'aeroporto di Napoli, pista 05/23. Ogni traccia è un progetto. VS01 VibeShop: concluso, team lead, Java e MySQL. AU02 Appunti Unisa: concluso, regole di sicurezza Firestore. FD03 FantaD: concluso, accesso e PKCE, React Native e Supabase. AV04 denis-aviation: attivo, progetto personale, WebGL e Firebase. BN06 BINARIO: concluso, progetto personale, guida ai treni italiani in tre lingue, Three.js. SB05 Spring Boot: in studio, in salita.">
+  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Radar di avvicinamento all'aeroporto di Napoli, pista 05/23. Ogni traccia è un progetto; più è vicina all'aeroporto, più è recente il mio lavoro (anelli a 1, 2, 4 e 8 mesi). VS01 VibeShop: concluso, team lead, Java e MySQL. AU02 Appunti Unisa: concluso, regole di sicurezza Firestore. FD03 FantaD: concluso, accesso e PKCE, React Native e Supabase. AV04 denis-aviation: attivo, progetto personale, WebGL e Firebase. BN06 BINARIO: concluso, progetto personale, guida ai treni italiani in tre lingue, Three.js. SB05 Spring Boot: in studio, in salita.">
 </picture>
 
 | Nominativo | Progetto | Il mio contributo |

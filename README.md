@@ -23,7 +23,7 @@ Computer Science student at the University of Salerno · Naples · Italian, Engl
   <source media="(max-width: 600px)" srcset="./.github/assets/flight/radar-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/flight/radar-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./.github/assets/flight/radar-light.svg">
-  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Approach radar around Naples airport, runway 05/23. Each target is a project. VS01 VibeShop: done, team lead, Java and MySQL. AU02 Appunti Unisa: done, security rules in Firestore. FD03 FantaD: done, sign-in and PKCE, React Native and Supabase. AV04 denis-aviation: active, solo, WebGL and Firebase. BN06 BINARIO: done, solo guide to Italian trains in three languages, Three.js. SB05 Spring Boot: learning, climbing out.">
+  <img src="./.github/assets/flight/radar-light.svg" width="900" alt="Approach radar around Naples airport, runway 05/23. Each target is a project; the closer to the airport, the more recent my work on it (rings at 1, 2, 4 and 8 months). VS01 VibeShop: done, team lead, Java and MySQL. AU02 Appunti Unisa: done, security rules in Firestore. FD03 FantaD: done, sign-in and PKCE, React Native and Supabase. AV04 denis-aviation: active, solo, WebGL and Firebase. BN06 BINARIO: done, solo guide to Italian trains in three languages, Three.js. SB05 Spring Boot: learning, climbing out.">
 </picture>
 
 | Callsign | Project | My part |

@@ -265,93 +265,169 @@ def boarding_pass(t, theme, mobile=False):
                f'<defs>{clip}{shadow}{arc}</defs>{card}<g clip-path="url(#c)">{"".join(body)}{route}{"".join(stub)}</g>', BP_STYLE)
 
 # ================================================================== radar
-TARGETS = [  # callsign, role, stack, bearing, range, status
-    ("VS01", "TEAM LEAD", "JAVA·MYSQL", 300, .58, "done"),
-    ("AU02", "SEC RULES", "FIRESTORE", 28, .70, "done"),
-    ("FD03", "AUTH+PKCE", "RN·SUPABASE", 118, .62, "done"),
-    ("AV04", "SOLO", "WEBGL·FIREBASE", 200, .82, "active"),
-    ("BN06", "SOLO · 3 LANG", "THREE.JS·CI", 72, .9, "done"),
+# Distance from the field means time: the closer a target, the more recent my own work on it (rings: 1, 2, 4, 8 months).
+# "last" is the date of my last feature work (not maintenance); None = in progress now.
+TARGETS = [  # code, project, status, bearing, last, label side
+    ("AU02", "Appunti Unisa", "done", 350, "2026-10-31", "right"),   # six targets, 60° apart
+    ("BN06", "BINARIO", "done", 110, "2026-11-14", "right"),
+    ("FD03", "FantaD", "done", 170, "2026-12-05", "right"),
+    ("AV04", "denis-aviation", "active", 230, None, "left"),
+    ("VS01", "VibeShop", "done", 290, "2026-07-07", "right"),
 ]
-MOBILE_LABEL = {"BN06": ("left", 30)}   # label side and vertical shift where the phone layout gets tight
+LEARNING = ("SB05", "Spring Boot", 50)          # climbs out on runway 05
+RINGS = ((0, .36), (1, .52), (2, .66), (4, .82), (8, 1.0))   # months ago -> share of the radius
 SWEEP = 6.0
-RADAR_DESC = ("VS01, VibeShop: done, team lead, Java and MySQL. AU02, Appunti Unisa: done, security rules, Firestore. "
-              "FD03, FantaD: done, sign-in and PKCE, React Native and Supabase. AV04, denis-aviation: active, solo project, "
-              "WebGL and Firebase. BN06, BINARIO: done, solo guide to Italian trains in three languages, Three.js and CI checks. "
-              "SB05, Spring Boot: learning, climbing out of runway 23. Done targets are squares, active is a diamond, "
-              "learning is a triangle.")
+RADAR_DESC = ("Distance from Naples airport shows how long ago I last worked on each project; the rings mark 1, 2, 4 and "
+              "8 months. In progress now: denis-aviation (AV04, WebGL and Firebase). Learning: Spring Boot (SB05), climbing "
+              "out. Done: VibeShop (VS01, team lead, Java and MySQL), Appunti Unisa (AU02, Firestore security rules), FantaD "
+              "(FD03, sign-in and PKCE, React Native and Supabase), BINARIO (BN06, Italian trains guide, Three.js). Done targets "
+              "are squares, in progress is a diamond, learning is a triangle.")
 
-def radar(t, theme, mobile=False):
+def months_ago(day, today):
+    if day is None:
+        return 0.0
+    y, m, d = (int(x) for x in day.split("-"))
+    return max(0.0, (today - date(y, m, d)).days / 30.44)
+
+def ring_range(months):
+    """Piecewise-linear map from months ago to the share of the radius, so recent work is not squeezed."""
+    for (m0, r0), (m1, r1) in zip(RINGS, RINGS[1:]):
+        if months <= m1:
+            return r0 + (r1 - r0) * (months - m0) / (m1 - m0)
+    return RINGS[-1][1]
+
+def halo(t):
+    """Glass-coloured outline behind scope text, so rings never cut through letters."""
+    return f' stroke="{t["r_glass"]}" stroke-width="4" stroke-linejoin="round" paint-order="stroke"'
+
+def radar(t, theme, mobile=False, today=None):
+    """Calm scope. Distance = how recent; the one active project is the hero; names first, codes second."""
+    today = today or datetime.now(timezone.utc).date()
     chart = theme == "light"
     if mobile:
-        W, H, CX, CY, R, f1, f2 = NARROW, 476, 220, 250, 150, "sm", "sm"
+        W, H, CX, CY, R = NARROW, 480, 220, 252, 168
     else:
-        W, H, CX, CY, R, f1, f2 = WIDE, 480, 450, 236, 196, "sm", "xs"
+        W, H, CX, CY, R = WIDE, 480, 450, 240, 190
+    hl = halo(t)
 
     def pt(brg, rng):
         a = math.radians(brg)
         return CX + R * rng * math.sin(a), CY - R * rng * math.cos(a)
 
-    b = []
-    for k in (1, 2, 3, 4):
-        b.append(f'<circle cx="{CX}" cy="{CY}" r="{R*k/4}" fill="none" stroke="{t["r_ring"]}"/>')
-        if not mobile:
-            b.append(tx(CX + 4, round(CY - R * k / 4 + 14), f"{k*10}", "xs", t["r_lbl"]))
-    for brg in range(0, 360, 30):
+    scope = []
+    for months, rr in RINGS[1:]:
+        scope.append(f'<circle cx="{CX}" cy="{CY}" r="{R*rr:.1f}" fill="none" stroke="{t["r_ring"]}"/>')
+    for brg in (0, 90, 180, 270):
         x, y = pt(brg, 1)
-        b.append(f'<line x1="{CX}" y1="{CY}" x2="{x:.1f}" y2="{y:.1f}" stroke="{t["r_spoke"]}"/>')
-        if not mobile or brg % 90 == 0:
-            lx, ly = pt(brg, 1.085)
-            b.append(tx(lx, ly + 4, f"{brg:03d}", "xs" if not mobile else "sm", t["r_lbl"], anchor="middle"))
-    if chart:  # compass-rose ticks, like a printed chart
-        for brg in range(0, 360, 10):
-            x1, y1 = pt(brg, .97); x2, y2 = pt(brg, 1)
-            b.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{t["r_lbl"]}"/>')
-    x1, y1 = pt(50, .045); x2, y2 = pt(230, .045); ex, ey = pt(230, .5)
-    b.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{t["r_rwy"]}" stroke-width="3"/>')
-    b.append(f'<line x1="{x2:.1f}" y1="{y2:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" stroke="{t["r_ring"]}" stroke-dasharray="3 5"/>')
-    if not mobile:  # airfield label: north-west of the field, clear of data blocks and the departure path
-        b.append(tx(CX - 22, CY - 20, "LIRN · RWY 05/23", "xs", t["r_sub"], anchor="end"))
+        scope.append(f'<line x1="{CX}" y1="{CY}" x2="{x:.1f}" y2="{y:.1f}" stroke="{t["r_spoke"]}"/>')
+    x1, y1 = pt(50, .07); x2, y2 = pt(230, .07)
+    scope.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{t["r_rwy"]}" stroke-width="4" stroke-linecap="round"/>')
     w1x, w1y = pt(0, 1); w2x, w2y = pt(-35, 1)
-    b.append(f'<g class="sweep"><path d="M{CX} {CY} L{w1x:.1f} {w1y:.1f} A{R} {R} 0 0 0 {w2x:.1f} {w2y:.1f}Z" fill="url(#sw)"/>'
+    sweep = (f'<g class="sweep"><path d="M{CX} {CY} L{w1x:.1f} {w1y:.1f} A{R} {R} 0 0 0 {w2x:.1f} {w2y:.1f}Z" fill="url(#sw)"/>'
              f'<line x1="{CX}" y1="{CY}" x2="{w1x:.1f}" y2="{w1y:.1f}" stroke="{t["sweep"]}" stroke-width="1.5" opacity=".8"/></g>')
-    for cs, role, stack, brg, rng, st in TARGETS:
-        x, y = pt(brg, rng)
-        col = t[st]
-        lines = [(cs, f1, col, 700), (role, f2, t["r_text"], None)] + ([] if mobile else [(stack, f2, t["r_sub"], None)])
-        side, dy = MOBILE_LABEL.get(cs, (None, 0)) if mobile else (None, 0)
-        left = side == "left" or (side is None and x > CX + R * .4)
-        lx = x - 14 if left else x + 14
-        anchor = "end" if left else None
-        txt = "".join(tx(lx, y - 16 + dy + i * 14, s, f, c, anchor=anchor, weight=wt) for i, (s, f, c, wt) in enumerate(lines))
-        b.append(f'<g class="hit" style="animation-delay:{brg / 360 * SWEEP:.2f}s">{marker(st, x, y, col)}'
-                 f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{lx:.1f}" y2="{y-12+dy:.1f}" stroke="{col}" opacity=".6"/>{txt}</g>')
-    sx, sy = pt(230, .06); fx, fy = pt(230, .55)
-    sb_lines = [("SB05 ↑", f1, t["learning"], 700)] + ([("SPRING BOOT", f2, t["r_text"], None)] if mobile else
-                                                        [("CLIMBING", f2, t["r_text"], None), ("SPRING BOOT", f2, t["r_sub"], None)])
-    sb_x, sb_anchor = (-12, "end") if mobile else (12, None)
-    b.append(f'<path id="dep" d="M{sx:.1f} {sy:.1f} L{fx:.1f} {fy:.1f}" fill="none"/>'
-             f'<g>{marker("learning", 0, 0, t["learning"])}'
-             + "".join(tx(sb_x, -8 + i * 14, s, f, c, anchor=sb_anchor, weight=wt) for i, (s, f, c, wt) in enumerate(sb_lines))
-             + '<animateMotion dur="9s" repeatCount="1" fill="freeze"><mpath href="#dep"/></animateMotion></g>')
-    edge = f' stroke="{t["edge"]}"' if chart else ""
-    frame = f'<rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["r_bg"]}"{edge}/>'
+    labels = []
+    labels.append(tx(CX - 16, CY + 5, "LIRN", "sm", t["r_text"], anchor="end", weight=700, extra=hl))
+
+    nf, cf = ("sm", "xs") if not mobile else ("sm", "sm")
+    # obstacles the labels must avoid: airfield label, runway, ring labels
+    lirn_w = 4 * adv(FS["sm"])
+    obstacles = [(CX - 16 - lirn_w, CY - 9, lirn_w, 16), (CX - 14, CY - 14, 28, 28)]
+    items = []  # (key, x, y, status, lines, final drawing info)
+    for code, name, st, brg, last, _side in TARGETS:
+        x, y = pt(brg, ring_range(months_ago(last, today)))
+        hero = st == "active"
+        lines = [(name, nf, t[st] if hero else t["r_text"], 700 if hero else None, None)]
+        sub = "IN PROGRESS" if hero else ""   # names only; the hero carries one tag
+        if sub:
+            lines.append((sub, cf, t[st] if hero else t["r_sub"], None, "label" if hero else None))
+        items.append(dict(key=code, x=x, y=y, st=st, brg=brg, lines=lines, hero=hero))
+    code, name, brg = LEARNING
+    fx, fy = pt(brg, RINGS[0][1])
+    items.append(dict(key=code, x=fx, y=fy, st="learning", brg=brg, hero=False, learning=True,
+                      lines=[(f"{name} ↑", nf, t["learning"], 700, None),
+                             ("LEARNING", cf, t["learning"], None, "label")]))
+    markers = [(it["x"] - 9, it["y"] - 9, 18, 18) for it in items]
+    zones = [(it["x"] - 30, it["y"] - 30, 60, 60) for it in items]  # soft berth, so a label never reads as another target's
+
+    def block_size(lines):
+        w = max(len(s_) * (adv(FS[f]) + (LS[l] if l else 0)) for s_, f, _, _, l in lines)
+        return w, 16 * len(lines)
+
+    def overlap(a_, b_):
+        ax, ay, aw, ah = a_; bx, by, bw, bh = b_
+        return max(0, min(ax + aw, bx + bw) - max(ax, bx)) * max(0, min(ay + ah, by + bh) - max(ay, by))
+
+    def outside(box):
+        bx, by, bw, bh = box
+        far = max(math.hypot(px - CX, py - CY) for px in (bx, bx + bw) for py in (by, by + bh))
+        return max(0, far - (R + 24)) * 40
+
+    # place crowded inner targets first, the hero before everyone
+    order = sorted(items, key=lambda it: (not it["hero"], math.hypot(it["x"] - CX, it["y"] - CY)))
+    placed = []
+    for it in order:
+        w, h = block_size(it["lines"])
+        x, y = it["x"], it["y"]
+        out_right = x >= CX   # read outward, away from the airfield
+        sides = [("start", 1), ("end", -1)] if out_right else [("end", -1), ("start", 1)]
+        cands = [(a_, x + 16 * k, y - 9) for a_, k in sides]
+        cands += [(a_, x + 14 * k, y - h - 6) for a_, k in sides] + [(a_, x + 14 * k, y + 10) for a_, k in sides]
+        cands += [("middle", x, y - h - 14), ("middle", x, y + 16)]
+        best = None
+        for rank, (anc, ax, top) in enumerate(cands):
+            left = ax if anc == "start" else ax - w if anc == "end" else ax - w / 2
+            core = (left - 2, top, w + 4, h)
+            pad = (left - 10, top - 8, w + 20, h + 16)   # breathing room on every side
+            hard = sum(overlap(core, o) for o in obstacles + [c for c, _ in placed] + markers)
+            soft = (sum(overlap(pad, o) for o in obstacles + [q for _, q in placed])
+                    + sum(overlap(pad, z) for z, other in zip(zones, items) if other is not it))
+            cost = hard * 1000 + soft * 10 + outside(core) + rank * 50
+            if best is None or cost < best[0]:
+                best = (cost, anc, ax, top, (core, pad), hard)
+        if best[5] > 0:  # every candidate overlaps text or a marker: fail the build instead of shipping a clash
+            raise SystemExit(f"radar {theme}{' mobile' if mobile else ''}: no free spot for the {it['key']} label")
+        _, anc, ax, top, box, _ = best
+        placed.append(box)
+        it["label"] = (anc, ax, top)
+
+    targets = []
+    for it in items:
+        anc, ax, top = it["label"]
+        col = t[it["st"]]
+        anchor = None if anc == "start" else anc
+        dx, dy = (it["x"], it["y"]) if it.get("learning") else (0, 0)   # the learning target moves: draw relative
+        text = "".join(tx(round(ax - dx, 1), round(top + 14 + i * 16 - dy, 1), s_, f, c, anchor=anchor, weight=wt, ls=l, extra=hl)
+                       for i, (s_, f, c, wt, l) in enumerate(it["lines"]))
+        if it.get("learning"):
+            sx, sy = pt(it["brg"], .08)
+            targets.append(f'<path id="dep" d="M{sx:.1f} {sy:.1f} L{it["x"]:.1f} {it["y"]:.1f}" fill="none"/>'
+                           f'<g>{marker("learning", 0, 0, col)}{text}'
+                           '<animateMotion dur="6s" repeatCount="1" fill="freeze"><mpath href="#dep"/></animateMotion></g>')
+            continue
+        ring = (f'<circle cx="{it["x"]:.1f}" cy="{it["y"]:.1f}" r="14" fill="none" stroke="{col}" stroke-width="1.5" opacity=".55"/>'
+                if it["hero"] else "")
+        blip = (f'<circle cx="{it["x"]:.1f}" cy="{it["y"]:.1f}" r="11" fill="{col}" class="blip" '
+                f'style="animation-delay:{it["brg"] / 360 * SWEEP:.2f}s"/>')
+        targets.append(blip + ring + marker(it["st"], it["x"], it["y"], col) + text)
+
+    frame_edge = f' stroke="{t["edge"]}"' if chart else ""
+    frame = f'<rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["r_bg"]}"{frame_edge}/>'
+    x0 = 24 if mobile else 28
+    head = (tx(x0, 38, "NAPLES APPROACH", "sm", t["r_title"], ls="title")
+            + tx(x0, 60, "CLOSER = MORE RECENT", "xs" if not mobile else "sm", t["r_sub"], ls="label")
+            + ("" if mobile else tx(x0, 80, "RINGS: 1 · 2 · 4 · 8 MONTHS", "xs", t["r_sub"], ls="label")))
     if mobile:
-        head = (tx(24, 36, "NAPLES APPROACH", "sm", t["r_title"], ls="title")
-                + tx(24, 58, "LIRN · RINGS 10 NM", "sm", t["r_sub"], ls="label"))
-        foot = legend(24, H - 22, t, t["r_sub"], fs="sm")
+        foot = legend(x0, H - 20, t, t["r_sub"], fs="sm")
     else:
-        head = (tx(28, 38, "NAPLES APPROACH", "sm", t["r_title"], ls="title")
-                + tx(28, 60, ("CHART · " if chart else "") + "RADAR CONTACT", "xs", t["r_sub"], ls="title")
-                + tx(872, 38, "RINGS 10 NM", "xs", t["r_sub"], anchor="end", ls="label"))
-        foot = (tx(28, 456, "Each target is a project. Data block: callsign · my role · stack.", "md", t["r_note"], cls="s", italic=True)
-                + legend(872, 456, t, t["r_sub"], anchor_end=True))
+        foot = (tx(x0, H - 24, "Each target is a project.", "md", t["r_note"], cls="s", italic=True)
+                + legend(W - x0, H - 24, t, t["r_sub"], anchor_end=True))
     style = (f".sweep{{transform-origin:{CX}px {CY}px;animation:spin {SWEEP}s linear infinite}} @keyframes spin{{to{{transform:rotate(360deg)}}}} "
-             f".hit{{animation:hit {SWEEP}s linear infinite}} @keyframes hit{{0%{{opacity:1}}70%{{opacity:.45}}100%{{opacity:1}}}}")
+             f".blip{{opacity:0;animation:blip {SWEEP}s linear infinite}} @keyframes blip{{0%{{opacity:.28}}25%{{opacity:0}}100%{{opacity:0}}}}")
     defs = (f'<defs><linearGradient id="sw" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="{t["sweep"]}" '
             f'stop-opacity="{t["sweep_op"]}"/><stop offset="1" stop-color="{t["sweep"]}" stop-opacity="0"/></linearGradient></defs>')
-    glass = f'<circle cx="{CX}" cy="{CY}" r="{R + (16 if mobile else 20)}" fill="{t["r_glass"]}" stroke="{t["r_ring"]}"/>'
-    return doc(W, H, "Approach radar around Naples airport (LIRN, runway 05/23). Each target is a project.", RADAR_DESC,
-               defs + frame + head + glass + "".join(b) + foot, style)
+    glass = f'<circle cx="{CX}" cy="{CY}" r="{R + 16}" fill="{t["r_glass"]}" stroke="{t["r_ring"]}"/>'
+    return doc(W, H, "Approach radar around Naples airport: my projects, closer means more recent", RADAR_DESC,
+               defs + frame + head + glass + "".join(scope) + sweep + "".join(labels) + "".join(targets) + foot, style)
 
 # ============================================================ type ratings
 RATINGS = [  # band, status, label, sub, chips
