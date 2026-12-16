@@ -45,10 +45,11 @@ EASE = dict(moscow="linear", tick="steps(2)", naples="cubic-bezier(.25,1,.5,1)",
             snap="cubic-bezier(.34,1.56,.64,1)")           # easeOutBack: a 2-3 px overshoot, a strip clicking into its holder
 DUR = dict(reveal=.6, stagger=.2, blink=.5, flap=.5, flap_step=.05, roll=.9, roll_step=.06, snap=.5, snap_step=.08)  # seconds
 # motion budget, checked on every build:
-#   * appear once, then rest: only the cards in LOOP_CARDS may loop, and each with one rhythm
+#   * appear once, then rest: only the cards in LOOP_CARDS may loop, and each on one beat: every loop
+#     of a card lasts its beat or an exact fraction of it, so the loops stay in step and never drift
 #   * a CSS reveal ends by REVEAL_END; a SMIL story (plane, climb-out, typed radio) plays once, by STORY_END
 #   * no SVG over MAX_KB
-LOOP_CARDS = ("radar", "radio")
+LOOP_CARDS = ("boarding-pass", "radar", "radio")
 # Cards below the fold finish their entrance before anyone scrolls to them (an <img> SVG cannot see the
 # viewport). So they replay it: the same entrance every REPLAY seconds, still for the rest of the cycle.
 REPLAY = 20.0
@@ -271,11 +272,56 @@ def barcode(x, y, h, seed="Denis7Kom"):
         cx += w + 1 + (ord(ch) >> 3) % 2
     return "".join(out)
 
+def glitch_barcode(x, y, h, col):
+    """The barcode cut into horizontal bands; each band jerks sideways on its own (a scan glitch)."""
+    bars, n = barcode(x, y, h), len(BP_GLITCH)
+    out = []
+    for i in range(n):
+        y0, y1 = y + h * i / n, y + h * (i + 1) / n
+        out.append(f'<clipPath id="bc{i}c"><rect x="{x - 8}" y="{y0:.1f}" width="200" height="{y1 - y0:.1f}"/></clipPath>'
+                   f'<g clip-path="url(#bc{i}c)"><g class="bc{i}" fill="{col}">{bars}</g></g>')
+    return "".join(out)
+
+def typed(x, y, s, fs, ink, cursor, bg):
+    """A line that types itself, holds, erases and types again: a paper-coloured cover steps away
+    one character at a time, the caret riding its edge. At rest the cover sits off the line."""
+    size = FS[fs]
+    w = len(s) * adv(size)
+    cid = f"ty{int(x)}x{int(y)}"
+    return (f'<clipPath id="{cid}"><rect x="{x - 2:.1f}" y="{y - size:.1f}" width="{w + 6:.1f}" height="{size * 1.4:.1f}"/></clipPath>'
+            + tx(x, y, s, fs, ink) +
+            f'<g clip-path="url(#{cid})"><g class="type">'
+            f'<rect x="{x - 1:.1f}" y="{y - size:.1f}" width="{w + 4:.1f}" height="{size * 1.4:.1f}" fill="{bg}"/>'
+            f'<rect class="ani cur" x="{x:.1f}" y="{y - size * .78:.1f}" width="2" height="{size:.1f}" fill="{cursor}"/></g></g>')
+
 BP_TITLE = "Boarding pass, flight DEN 777, Moscow SVO to Naples NAP"
 BP_DESC = ("Passenger Denis Komarov. Class: application security and secure development lifecycle (AppSec, SSDLC). "
            "Gate: open to work. Seat: internship or junior role, or freelance. "
-           "A small aircraft flies once along the route from Moscow to Naples.")
-BP_STYLE = ".route{stroke-dasharray:4 7} " + reel_css("flap")   # route still; SVO, NAP and the gate flip in like a departures board
+           "A small aircraft flies once along the route from Moscow to Naples. The passenger name types and erases "
+           "in a loop, the gate status pulses softly and the barcode glitches.")
+# Three loops on one 8 s beat (Den asked for them to run forever): the gate breathes 4 times, the name types,
+# holds and erases once, the barcode glitches 4 times. Resting state = everything shown, so reduced motion is still.
+BP_BEAT = 8.0
+BP_GLITCH = ((0, 2, 0, -3, 0), (0, -4, 3, 0, 0), (0, 3, -2, 4, 0))   # px per band, one burst: hard cuts
+BP_NAME = "DENIS KOMAROV"
+def bp_style():
+    b, n, w = BP_BEAT, len(BP_NAME), len(BP_NAME) * adv(FS["md"])
+    glitch = ""
+    for i, shifts in enumerate(BP_GLITCH):
+        keys = []
+        for start in (8 + 2 * i, 33 - i, 58 + i, 83 - 2 * i):   # a burst every ~2 s, the bands out of step
+            for j, dx in enumerate(shifts):
+                keys.append(f"{start + j * .8:.1f}%{{transform:translateX({dx}px)}}")
+        glitch += (f".bc{i}{{animation:bc{i} {b:g}s steps(1,end) infinite}} "
+                   f"@keyframes bc{i}{{0%,100%{{transform:none}} {' '.join(keys)}}} ")
+    return (".route{stroke-dasharray:4 7} " + reel_css("flap") +
+            f".gate{{animation:breathe {b / 4:g}s ease-in-out 1s infinite}} "
+            "@keyframes breathe{50%{opacity:.4}} "
+            f".type{{transform:translateX({w:g}px);animation:type {b:g}s infinite}} "
+            f"@keyframes type{{0%{{transform:none;animation-timing-function:steps({n},end)}}"
+            f" 17%,74%{{transform:translateX({w:g}px);animation-timing-function:steps({n},end)}}"
+            " 84%,100%{transform:none}} "
+            f".cur{{animation:cur {b / 8:g}s steps(1,end) infinite}} @keyframes cur{{50%{{opacity:0}}}} " + glitch)
 PLANE = "M0-4 L14 0 L0 4 L3 0Z M2-1 L-6-9 L-2-9 L8-1Z M2 1 L-6 9 L-2 9 L8 1Z"
 
 def boarding_pass(t, theme, mobile=False):
@@ -301,10 +347,11 @@ def boarding_pass(t, theme, mobile=False):
             tx(R, 152, "Napoli · craft", "md", t["terra"], cls="s", anchor="end", italic=True),
             f'<line x1="28" y1="176" x2="{R}" y2="176" stroke="{t["rule"]}"/>',
         ]
-        for (lbl, val, x, y, cls) in (("PASSENGER", "DENIS KOMAROV", 28, 204, ""), ("CLASS", "APPSEC · SSDLC", 228, 204, ""),
+        for (lbl, val, x, y, cls) in (("PASSENGER", BP_NAME, 28, 204, ""), ("CLASS", "APPSEC · SSDLC", 228, 204, ""),
                                       ("GATE", "OPEN TO WORK", 28, 262, "gate"), ("SEAT", "INTERN · JUNIOR", 228, 262, "")):
             body.append(tx(x, y, lbl, "sm", t["muted"], ls="label"))
-            body.append(reel(x, y + 24, val, "md", t["neon"], "flap", .4, DUR["flap_step"]) if cls
+            body.append(f'<g class="gate">{reel(x, y + 24, val, "md", t["neon"], "flap", .4, DUR["flap_step"])}</g>' if cls
+                        else typed(x, y + 24, val, "md", t["ink"], t["neon"], t["bg"]) if lbl == "PASSENGER"
                         else tx(x, y + 24, val, "md", t["ink"]))
         body.append(tx(228, 306, "or FREELANCE", "sm", t["muted"]))
         stub = [f'<line x1="4" y1="{stub_y}" x2="{W-4}" y2="{stub_y}" stroke="{t["muted"]}" stroke-dasharray="3 6"/>',
@@ -313,7 +360,7 @@ def boarding_pass(t, theme, mobile=False):
                 tx(28, stub_y + 76, "DEN 777", "xl", t["stub_ink"], cls="s"),
                 tx(228, stub_y + 30, "TO", "sm", t["stub_muted"], ls="label"), tx(318, stub_y + 30, "GATE", "sm", t["stub_muted"], ls="label"),
                 tx(228, stub_y + 58, "NAP", "lg", t["stub_ink"], cls="s"), tx(318, stub_y + 58, "OPEN", "lg", t["stub_ink"], cls="s"),
-                f'<g fill="{t["stub_ink"]}">{barcode(228, stub_y + 72, 26)}</g>']
+                glitch_barcode(228, stub_y + 72, 26, t["stub_ink"])]
     else:
         arc = '<path id="arc" d="M176 128 Q366 34 494 126"/>'
         body = [
@@ -326,10 +373,11 @@ def boarding_pass(t, theme, mobile=False):
             tx(636, 194, "Napoli · craft", "md", t["terra"], cls="s", anchor="end", italic=True),
             f'<line x1="36" y1="218" x2="636" y2="218" stroke="{t["rule"]}"/>',
         ]
-        for (lbl, val, x, cls) in (("PASSENGER", "DENIS KOMAROV", 36, ""), ("CLASS", "APPSEC · SSDLC", 196, ""),
+        for (lbl, val, x, cls) in (("PASSENGER", BP_NAME, 36, ""), ("CLASS", "APPSEC · SSDLC", 196, ""),
                                    ("GATE", "OPEN TO WORK", 352, "gate"), ("SEAT", "INTERN · JUNIOR", 490, "")):
             body.append(tx(x, 240, lbl, "xs", t["muted"], ls="label"))
-            body.append(reel(x, 262, val, "md", t["neon"], "flap", .4, DUR["flap_step"]) if cls
+            body.append(f'<g class="gate">{reel(x, 262, val, "md", t["neon"], "flap", .4, DUR["flap_step"])}</g>' if cls
+                        else typed(x, 262, val, "md", t["ink"], t["neon"], t["bg"]) if lbl == "PASSENGER"
                         else tx(x, 262, val, "md", t["ink"]))
         body.append(tx(490, 280, "or FREELANCE", "xs", t["muted"]))
         stub = [f'<line x1="668" y1="4" x2="668" y2="{H-8}" stroke="{t["muted"]}" stroke-dasharray="3 6"/>',
@@ -340,7 +388,7 @@ def boarding_pass(t, theme, mobile=False):
                 tx(694, 126, "TO", "xs", t["stub_muted"], ls="label"), tx(790, 126, "GATE", "xs", t["stub_muted"], ls="label"),
                 tx(694, 154, "NAP", "lg", t["stub_ink"], cls="s"), tx(790, 154, "OPEN", "lg", t["stub_ink"], cls="s"),
                 tx(694, 186, "github.com/Denis7Kom", "xs", t["stub_muted"]),
-                f'<g fill="{t["stub_ink"]}">{barcode(694, 204, 54)}</g>']
+                glitch_barcode(694, 204, 54, t["stub_ink"])]
     (qx, qy), (ex, ey) = [tuple(map(float, xy)) for xy in re.findall(r"([\d.]+) ([\d.]+)", arc)[1:3]]
     landed = math.degrees(math.atan2(ey - qy, ex - qx))   # heading at the end of the route
     route = (f'<use href="#arc" fill="none" stroke="{t["muted"]}" stroke-width="2" class="route"/>'
@@ -348,7 +396,7 @@ def boarding_pass(t, theme, mobile=False):
              f'<mpath href="#arc"/></animateMotion></path>'
              f'<path fill="{t["red"]}" d="{PLANE}" class="rm" transform="translate({ex:g} {ey:g}) rotate({landed:.1f})"/>')
     return doc(W, H, BP_TITLE, BP_DESC,
-               f'<defs>{clip}{shadow}{arc}</defs>{card}<g clip-path="url(#c)">{"".join(body)}{route}{"".join(stub)}</g>', BP_STYLE)
+               f'<defs>{clip}{shadow}{arc}</defs>{card}<g clip-path="url(#c)">{"".join(body)}{route}{"".join(stub)}</g>', bp_style())
 
 # ================================================================== radar
 # Distance from the field means time: the closer a target, the more recent my own work on it (rings: 1, 2, 4, 8 months).
@@ -1156,8 +1204,10 @@ def check_motion(name, svg):
             bad.append(f"{name}: SMIL story of {dur:.1f}s > {STORY_END}s")
     if rhythms and name not in LOOP_CARDS:
         bad.append(f"{name}: loops, but only {', '.join(LOOP_CARDS)} may loop")
-    if len(rhythms) > 1:
-        bad.append(f"{name}: {len(rhythms)} loop rhythms {sorted(rhythms)}, one allowed")
+    beat = max(rhythms, default=0)
+    off = [r for r in rhythms if abs(beat / r - round(beat / r)) > 1e-6]
+    if off:
+        bad.append(f"{name}: loops {sorted(off)} s are not fractions of the {beat:g} s beat")
     kb = len(svg.encode()) / 1024
     if kb > MAX_KB:
         bad.append(f"{name}: {kb:.0f} KB > {MAX_KB} KB")
