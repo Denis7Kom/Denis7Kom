@@ -35,6 +35,18 @@ RAD = dict(panel=16, inner=4)                             # panels; strips, chip
 WIDE, NARROW = 900, 440                                   # layouts: desktop, phone
 MOBILE_MIN = FS["sm"]                                     # smallest type in the mobile layout
 
+# motion: two characters, like the profile itself.
+#   moscow = exact and digital: constant speed or hard steps, like a departures board
+#   naples = soft arrival: fast start, long calm finish (easeOutQuart), like a wave on the shore
+EASE = dict(moscow="linear", tick="steps(2)", naples="cubic-bezier(.25,1,.5,1)")
+DUR = dict(reveal=.6, stagger=.2, blink=.5)               # seconds
+# motion budget, checked on every build:
+#   * appear once, then rest: only the cards in LOOP_CARDS may loop, and each with one rhythm
+#   * a CSS reveal ends by REVEAL_END; a SMIL story (plane, climb-out, typed radio) plays once, by STORY_END
+#   * no SVG over MAX_KB
+LOOP_CARDS = ("radar", "radio")
+REVEAL_END, STORY_END, MAX_KB = 1.5, 12.0, 200
+
 def adv(fs):
     """Advance width of one monospace character."""
     return fs * .6
@@ -160,7 +172,7 @@ def legend(x, y, cols, text_col, fs="xs", anchor_end=False):
         cx += 20 + len(lbl) * adv(FS[fs]) + 14
     return "".join(out)
 
-SLIDE = (".in{animation:in .6s cubic-bezier(.2,.8,.2,1) both} "
+SLIDE = (f".in{{animation:in {DUR['reveal']}s {EASE['naples']} both}} "
          "@keyframes in{from{transform:translateX(-24px)}to{transform:none}}")  # moves only: never hidden
 
 SHADOW = ('<filter id="sh" x="-2%" y="-20%" width="104%" height="160%">'
@@ -195,8 +207,8 @@ BP_TITLE = "Boarding pass, flight DEN 777, Moscow SVO to Naples NAP"
 BP_DESC = ("Passenger Denis Komarov. Class: application security and secure development lifecycle (AppSec, SSDLC). "
            "Gate: open to work. Seat: internship or junior role, or freelance. "
            "A small aircraft flies once along the route from Moscow to Naples.")
-BP_STYLE = (".route{stroke-dasharray:4 7;animation:dash 1.2s linear infinite} @keyframes dash{to{stroke-dashoffset:-11}} "
-            ".gate{animation:gate 1.6s steps(2) infinite} @keyframes gate{50%{opacity:.45}}")
+BP_STYLE = (".route{stroke-dasharray:4 7} "   # the plane is the motion here; the route stays still
+            f".gate{{animation:gate {DUR['blink']}s {EASE['tick']} 3}} @keyframes gate{{50%{{opacity:.45}}}}")  # board flicker, then rest
 PLANE = "M0-4 L14 0 L0 4 L3 0Z M2-1 L-6-9 L-2-9 L8-1Z M2 1 L-6 9 L-2 9 L8 1Z"
 
 def boarding_pass(t, theme, mobile=False):
@@ -277,6 +289,7 @@ TARGETS = [  # code, project, status, bearing, last, label side
 LEARNING = ("SB05", "Spring Boot", 50)          # climbs out on runway 05
 RINGS = ((0, .36), (1, .52), (2, .66), (4, .82), (8, 1.0))   # months ago -> share of the radius
 SWEEP = 6.0
+TRAIL = ((0, -8, 1), (-8, -18, .55), (-18, -32, .28), (-32, -50, .12))   # wedge from, to (degrees), brightness
 RADAR_DESC = ("Distance from Naples airport shows how long ago I last worked on each project; the rings mark 1, 2, 4 and "
               "8 months. In progress now: denis-aviation (AV04, WebGL and Firebase). Learning: Spring Boot (SB05), climbing "
               "out. Done: VibeShop (VS01, team lead, Java and MySQL), Appunti Unisa (AU02, Firestore security rules), FantaD "
@@ -322,8 +335,13 @@ def radar(t, theme, mobile=False, today=None):
         scope.append(f'<line x1="{CX}" y1="{CY}" x2="{x:.1f}" y2="{y:.1f}" stroke="{t["r_spoke"]}"/>')
     x1, y1 = pt(50, .07); x2, y2 = pt(230, .07)
     scope.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{t["r_rwy"]}" stroke-width="4" stroke-linecap="round"/>')
-    w1x, w1y = pt(0, 1); w2x, w2y = pt(-35, 1)
-    sweep = (f'<g class="sweep"><path d="M{CX} {CY} L{w1x:.1f} {w1y:.1f} A{R} {R} 0 0 0 {w2x:.1f} {w2y:.1f}Z" fill="url(#sw)"/>'
+    w1x, w1y = pt(0, 1)
+    trail = []   # phosphor afterglow: the screen fades behind the beam in steps, like a real PPI scope
+    for a0, a1, k in TRAIL:
+        ax, ay = pt(a0, 1); bx, by = pt(a1, 1)
+        trail.append(f'<path d="M{CX} {CY} L{ax:.1f} {ay:.1f} A{R} {R} 0 0 0 {bx:.1f} {by:.1f}Z" '
+                     f'fill="{t["sweep"]}" fill-opacity="{float(t["sweep_op"]) * k:.3f}"/>')
+    sweep = (f'<g class="sweep">{"".join(trail)}'
              f'<line x1="{CX}" y1="{CY}" x2="{w1x:.1f}" y2="{w1y:.1f}" stroke="{t["sweep"]}" stroke-width="1.5" opacity=".8"/></g>')
     labels = []
     labels.append(tx(CX - 16, CY + 5, "LIRN", "sm", t["r_text"], anchor="end", weight=700, extra=hl))
@@ -404,10 +422,13 @@ def radar(t, theme, mobile=False, today=None):
                            f'<g>{marker("learning", 0, 0, col)}{text}'
                            '<animateMotion dur="6s" repeatCount="1" fill="freeze"><mpath href="#dep"/></animateMotion></g>')
             continue
+        hit = f'animation-delay:{it["brg"] / 360 * SWEEP:.2f}s'   # the moment the beam crosses this target
         ring = (f'<circle cx="{it["x"]:.1f}" cy="{it["y"]:.1f}" r="14" fill="none" stroke="{col}" stroke-width="1.5" opacity=".55"/>'
-                if it["hero"] else "")
+                f'<circle cx="{it["x"]:.1f}" cy="{it["y"]:.1f}" r="14" fill="none" stroke="{col}" stroke-width="1.5" class="ping" '
+                f'style="transform-origin:{it["x"]:.1f}px {it["y"]:.1f}px;{hit}"/>'
+                if it["hero"] else "")   # the one pulse on the scope, fired by the beam: focus, not noise
         blip = (f'<circle cx="{it["x"]:.1f}" cy="{it["y"]:.1f}" r="11" fill="{col}" class="blip" '
-                f'style="animation-delay:{it["brg"] / 360 * SWEEP:.2f}s"/>')
+                f'style="{hit}"/>')
         targets.append(blip + ring + marker(it["st"], it["x"], it["y"], col) + text)
 
     frame_edge = f' stroke="{t["edge"]}"' if chart else ""
@@ -421,10 +442,11 @@ def radar(t, theme, mobile=False, today=None):
     else:
         foot = (tx(x0, H - 24, "Each target is a project.", "md", t["r_note"], cls="s", italic=True)
                 + legend(W - x0, H - 24, t, t["r_sub"], anchor_end=True))
-    style = (f".sweep{{transform-origin:{CX}px {CY}px;animation:spin {SWEEP}s linear infinite}} @keyframes spin{{to{{transform:rotate(360deg)}}}} "
-             f".blip{{opacity:0;animation:blip {SWEEP}s linear infinite}} @keyframes blip{{0%{{opacity:.28}}25%{{opacity:0}}100%{{opacity:0}}}}")
-    defs = (f'<defs><linearGradient id="sw" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="{t["sweep"]}" '
-            f'stop-opacity="{t["sweep_op"]}"/><stop offset="1" stop-color="{t["sweep"]}" stop-opacity="0"/></linearGradient></defs>')
+    style = (f".sweep{{transform-origin:{CX}px {CY}px;animation:spin {SWEEP}s {EASE['moscow']} infinite}} @keyframes spin{{to{{transform:rotate(360deg)}}}} "
+             f".blip{{opacity:0;animation:blip {SWEEP}s {EASE['moscow']} infinite}} @keyframes blip{{0%{{opacity:.28}}25%{{opacity:0}}100%{{opacity:0}}}} "
+             f".ping{{opacity:0;animation:ping {SWEEP}s {EASE['naples']} infinite}} "
+             "@keyframes ping{0%{opacity:.55;transform:scale(1)}30%{opacity:0;transform:scale(2.2)}100%{opacity:0;transform:scale(2.2)}}")
+    defs = ""
     glass = f'<circle cx="{CX}" cy="{CY}" r="{R + 16}" fill="{t["r_glass"]}" stroke="{t["r_ring"]}"/>'
     return doc(W, H, "Approach radar around Naples airport: my projects, closer means more recent", RADAR_DESC,
                defs + frame + head + glass + "".join(scope) + sweep + "".join(labels) + "".join(targets) + foot, style)
@@ -577,7 +599,7 @@ def strip_bay(t, theme, mobile=False):
         head = (tx(28, 38, "WHERE I FLY AND CONTROL", "sm", t["s_title"], ls="title")
                 + tx(872, 38, "paper strips: the classic of every tower", "md", t["s_note"], cls="s", anchor="end", italic=True))
     desc = " ".join(f"{n}: {r}; {d.replace(' · ', ', ')}." for _, n, r, d in strips) + (f" {status_desc}" if status_desc else "")
-    style = SLIDE + " .pulse{animation:pulse 1.6s ease-in-out infinite} @keyframes pulse{50%{opacity:.25}}"
+    style = SLIDE + f" .pulse{{animation:pulse {DUR['blink']}s {EASE['tick']} 3}} @keyframes pulse{{50%{{opacity:.25}}}}"   # online: three ticks, then steady
     return doc(W, H, "Flight progress strips: where I fly and control", desc,
                f'<defs>{SHADOW}</defs><rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["s_bg"]}"/>{head}{"".join(rails)}{"".join(rows)}',
                style)
@@ -589,6 +611,8 @@ LINES = [  # who, role, text
     ("DEN777", "pilot", "Cleared to Junior Developer via INTERN 1A, flight level 350, squawk 4721, DEN777."),
 ]
 
+TYPE_S = .035   # seconds per typed character: the whole exchange stays inside STORY_END
+
 def radio(t, theme, mobile=False):
     W = NARROW if mobile else WIDE
     who_x, text_x, fs, width, lh = (28, 96, "sm", 36, 22) if mobile else (40, 118, "md", 70, 26)
@@ -598,13 +622,13 @@ def radio(t, theme, mobile=False):
             plan.append((who if j == 0 else "", role, chunk, y))
             y += lh
         y += 12
-    total = start + sum(len(c) * .04 + .25 for _, _, c, _ in plan)
+    total = start + sum(len(c) * TYPE_S + .25 for _, _, c, _ in plan)
     t0 = start
     cw = adv(FS[fs])
     for who, role, chunk, yy in plan:
         col = t["f_pilot"] if role == "pilot" else t["f_atc"]
         w = round(cw * len(chunk) + 12)
-        dur, k = len(chunk) * .04, len(chunk)
+        dur, k = len(chunk) * TYPE_S, len(chunk)
         xs = ";".join(str(text_x + round(w * i / k)) for i in range(k + 1))
         kt = ";".join(f"{(t0 + dur * i / k) / total:.4f}" for i in range(k + 1))
         if who:
@@ -621,7 +645,7 @@ def radio(t, theme, mobile=False):
                f"{transcript} The text is typed once, line by line.",
                f'<defs><clipPath id="pc"><rect x="12" y="12" width="{W-24}" height="{H-24}" rx="{RAD["inner"]}"/></clipPath></defs>'
                f'{bezel(W, H, t, theme == "light")}{head}<g clip-path="url(#pc)">{"".join(rows)}</g>',
-               ".live{animation:b 1.2s steps(2) infinite} @keyframes b{50%{opacity:.35}}")
+               f".live{{animation:b 1.2s {EASE['tick']} infinite}} @keyframes b{{50%{{opacity:.35}}}}")   # on air: the second looping card
 
 # ================================================================== METAR
 def decode_metar(raw):
@@ -834,6 +858,38 @@ def check_type(svg, mobile):
     sizes = [float(x) for x in re.findall(r'font-size="([\d.]+)"', svg)]
     return [z for z in sizes if z < floor]
 
+def check_motion(name, svg):
+    """Enforce the motion budget. Returns (problems, loops)."""
+    bad = []
+    css = " ".join(re.findall(r"<style>(.*?)</style>", svg, re.S))
+    delays = {}
+    for cls, d in re.findall(r'class="([\w-]+)"[^>]*?style="[^"]*?animation-delay:([\d.]+)s', svg):
+        delays[cls] = max(delays.get(cls, 0), float(d))
+    rhythms = set()
+    for cls, anim, dur, rest in re.findall(r"\.([\w-]+)\{[^}]*?animation:([\w-]+) ([\d.]+)s([^;}]*)", css):
+        dur = float(dur)
+        if "infinite" in rest:
+            rhythms.add(dur)
+            continue
+        n = re.search(r"\s(\d+)(?:\s|$)", rest)
+        end = delays.get(cls, 0) + dur * (int(n.group(1)) if n else 1)
+        if end > REVEAL_END + 1e-6:
+            bad.append(f"{name}: .{cls} ends at {end:.2f}s > {REVEAL_END}s")
+    for tag in re.findall(r"<animate\w*[^>]*>", svg):
+        dur = float(re.search(r'dur="([\d.]+)s"', tag).group(1))
+        if 'repeatCount="indefinite"' in tag:
+            rhythms.add(dur)
+        elif dur > STORY_END:
+            bad.append(f"{name}: SMIL story of {dur:.1f}s > {STORY_END}s")
+    if rhythms and name not in LOOP_CARDS:
+        bad.append(f"{name}: loops, but only {', '.join(LOOP_CARDS)} may loop")
+    if len(rhythms) > 1:
+        bad.append(f"{name}: {len(rhythms)} loop rhythms {sorted(rhythms)}, one allowed")
+    kb = len(svg.encode()) / 1024
+    if kb > MAX_KB:
+        bad.append(f"{name}: {kb:.0f} KB > {MAX_KB} KB")
+    return bad, bool(rhythms)
+
 # ==================================================================== main
 PANELS = (("boarding-pass", boarding_pass), ("radar", radar), ("ratings", ratings), ("strips", strip_bay),
           ("radio", radio), ("metar", metar), ("logbook", logbook), ("atis", atis), ("skyline", skyline))
@@ -841,7 +897,7 @@ PANELS = (("boarding-pass", boarding_pass), ("radar", radar), ("ratings", rating
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     out.mkdir(parents=True, exist_ok=True)
-    failures, count = [], 0
+    failures, count, looping = [], 0, set()
     for theme, t in T.items():
         for fg, bg, need in colour_pairs(t):
             ratio = contrast(fg, bg)
@@ -857,12 +913,19 @@ def main():
                 small = check_type(svg, mobile)
                 if small:
                     failures.append(f"{name} {theme} {'mobile' if mobile else 'wide'}: text below the floor {sorted(set(small))}")
+                motion, loops = check_motion(name, svg)
+                failures += [f"{m} ({theme} {'mobile' if mobile else 'wide'})" for m in dict.fromkeys(motion)]
+                if loops:
+                    looping.add(name)
                 suffix = f"-mobile-{theme}" if mobile else f"-{theme}"
                 (out / f"{name}{suffix}.svg").write_text(svg, encoding="utf-8")
                 count += 1
+    if len(looping) > len(LOOP_CARDS):
+        failures.append(f"{len(looping)} cards loop: {sorted(looping)}")
     if failures:
         sys.exit("Design check failed:\n" + "\n".join(failures))
-    print(f"wrote {count} SVGs to {out}: contrast passes WCAG AA, type passes the size floor")
+    print(f"wrote {count} SVGs to {out}: contrast passes WCAG AA, type passes the size floor, "
+          f"motion fits the budget (looping: {', '.join(sorted(looping))}; max {MAX_KB} KB)")
 
 if __name__ == "__main__":
     main()
