@@ -286,18 +286,14 @@ def wave_barcode(x, y, h, col):
 SHEEN_TRAVEL = 250   # px the foil band crosses: the width of the flight number plus the slant
 FOIL = ("#1B1416", "#0E7C74", "#8A6A00", "#1B1416")   # one foil sheen, each stop >= 3:1 on the stub paper
 
-def holo(x, y, s, fs, accent, red):
+def holo(x, y, s, fs, accent):
     """The flight number as an anti-counterfeit foil, like a banknote. One colour sheen runs through
-    the whole word and drifts slowly (8 s, there and back); the 7 is the red, bolder signature digit;
+    the whole word and drifts slowly (8 s, there and back), the 7 included;
     a fine, even guilloche sits on a pale plate behind the word; a soft diagonal glint crosses it every
     4 s. At rest (and with reduced motion) nothing moves and the glint is hidden."""
-    size, big = FS[fs], round(FS[fs] * 1.15)
-    w = len(s) * size * .63 + 4          # serif capitals ~.63 em, plus the larger 7
-    i7 = s.index("7")
-    def word(pre="", mid="", post=""):   # the same glyph run three times: clip, foil, red 7
-        return (f'<text x="{x}" y="{y}" class="s" font-size="{size}">'
-                f'<tspan{pre}>{esc(s[:i7])}</tspan><tspan font-size="{big}" font-weight="700"{mid}>7</tspan>'
-                f'<tspan{post}>{esc(s[i7 + 1:])}</tspan></text>')
+    size = FS[fs]
+    w = len(s) * size * .63              # serif capitals ~.63 em
+    word = f'<text x="{x}" y="{y}" class="s" font-size="{size}">{esc(s)}</text>'
     px0, py0, pw, ph = x - 8, y - size - 2, w + 16, size + 12
     lines = "".join(
         '<path d="M' + " L".join(f"{px0 + i * 2:.0f} {py0 + 4 + k * 3.4 + 3 * math.sin(i / 4 + k * .7):.1f}"
@@ -308,13 +304,12 @@ def holo(x, y, s, fs, accent, red):
             f'x1="{x}" x2="{x + w:.0f}" y1="0" y2="0">{stops}</linearGradient>'
             '<linearGradient id="glint"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
             '<stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-            f'<clipPath id="foilc">{word()}</clipPath>'
+            f'<clipPath id="foilc">{word}</clipPath>'
             f'<clipPath id="plate"><rect x="{px0:.0f}" y="{py0}" width="{pw:.0f}" height="{ph}" rx="{RAD["inner"]}"/></clipPath></defs>'
             f'<rect x="{px0:.0f}" y="{py0}" width="{pw:.0f}" height="{ph}" rx="{RAD["inner"]}" fill="{accent}" fill-opacity=".06"/>'
             f'<g clip-path="url(#plate)">{lines}</g>'
             f'<g clip-path="url(#foilc)"><rect class="foil" x="{x - w:.0f}" y="{py0}" width="{3 * w:.0f}" height="{ph}" fill="url(#foil)"/>'
-            f'<path class="sheen" d="M{x - 44} {y + 8} l30 0 l22 -{size + 12} l-30 0Z" fill="url(#glint)"/></g>'
-            + word(' fill-opacity="0"', f' fill="{red}"', ' fill-opacity="0"'))
+            f'<path class="sheen" d="M{x - 44} {y + 8} l30 0 l22 -{size + 12} l-30 0Z" fill="url(#glint)"/></g>')
 
 def stamp(cx, cy, rot, col, code, word, delay, small="xs"):
     """A rubber stamp: airport code, flight number, DEPARTED or ARRIVED, in a double frame. It thumps
@@ -406,7 +401,7 @@ def boarding_pass(t, theme, mobile=False):
         stub = [f'<line x1="4" y1="{stub_y}" x2="{W-4}" y2="{stub_y}" stroke="{t["muted"]}" stroke-dasharray="3 6"/>',
                 f'<rect x="4" y="{stub_y+4}" width="{W-8}" height="{H-stub_y-16}" fill="{t["stub"]}"/>',
                 tx(28, stub_y + 34, "Carta d'imbarco", "md", t["stub_accent"], cls="s", italic=True),
-                holo(28, stub_y + 76, "DEN7BEST", "xl", t["stub_accent"], t["red"]),
+                holo(28, stub_y + 76, "DEN7BEST", "xl", t["stub_accent"]),
                 tx(228, stub_y + 30, "TO", "sm", t["stub_muted"], ls="label"), tx(318, stub_y + 30, "GATE", "sm", t["stub_muted"], ls="label"),
                 tx(228, stub_y + 58, "NAP", "lg", t["stub_ink"], cls="s"), tx(318, stub_y + 58, "OPEN", "lg", t["stub_ink"], cls="s"),
                 wave_barcode(228, stub_y + 72, 26, t["stub_ink"])]
@@ -434,7 +429,7 @@ def boarding_pass(t, theme, mobile=False):
                 f'<rect x="672" y="4" width="228" height="{H-12}" fill="{t["stub"]}"/>',
                 f'<rect x="672" y="4" width="228" height="6" fill="{t["stub_accent"]}"/>',
                 tx(694, 44, "Carta d'imbarco", "md", t["stub_accent"], cls="s", italic=True),
-                holo(694, 92, "DEN7BEST", "xl", t["stub_accent"], t["red"]),
+                holo(694, 92, "DEN7BEST", "xl", t["stub_accent"]),
                 tx(694, 126, "TO", "xs", t["stub_muted"], ls="label"), tx(790, 126, "GATE", "xs", t["stub_muted"], ls="label"),
                 tx(694, 154, "NAP", "lg", t["stub_ink"], cls="s"), tx(790, 154, "OPEN", "lg", t["stub_ink"], cls="s"),
                 tx(694, 186, "github.com/Denis7Kom", "xs", t["stub_muted"]),
