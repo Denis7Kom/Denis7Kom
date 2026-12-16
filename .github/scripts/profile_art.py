@@ -43,7 +43,7 @@ MOBILE_MIN = FS["sm"]                                     # smallest type in the
 #   naples = soft arrival: fast start, long calm finish (easeOutQuart), like a wave on the shore
 EASE = dict(moscow="linear", tick="steps(2)", naples="cubic-bezier(.25,1,.5,1)",
             snap="cubic-bezier(.34,1.56,.64,1)")           # easeOutBack: a 2-3 px overshoot, a strip clicking into its holder
-DUR = dict(reveal=.6, stagger=.2, blink=.5, flap=.5, flap_step=.05, roll=.9, roll_step=.06, snap=.5, snap_step=.08)  # seconds
+DUR = dict(ratings=1.0, ratings_step=.3, reveal=.6, stagger=.2, blink=.5, flap=.5, flap_step=.05, roll=.9, roll_step=.06, snap=.5, snap_step=.08)  # seconds
 # motion budget, checked on every build:
 #   * appear once, then rest: only the cards in LOOP_CARDS may loop, and each with one rhythm
 #   * a CSS reveal ends by REVEAL_END; a SMIL story (plane, climb-out, typed radio) plays once, by STORY_END
@@ -193,7 +193,7 @@ def replay(cls, dur, ease, frm, phase=0.0, to="transform:none"):
     return (f".{cls}{{animation:{cls} {REPLAY:.0f}s linear infinite both}} "
             f"@keyframes {cls}{{{rest}{start}{{{frm};animation-timing-function:{ease}}}{b:.2f}%,100%{{{to}}}}} ")
 
-SLIDE = replay("in", DUR["reveal"], EASE["naples"], "transform:translateX(-24px)", PHASE["ratings"])  # moves only: never hidden
+SLIDE = replay("in", DUR["ratings"], EASE["naples"], "transform:translateX(-24px)", PHASE["ratings"])  # moves only: never hidden
 
 def reel(x, y, s, fs, fill, kind, delay=0.0, step=0.0, anchor=None, weight=None, cls="m", was=None):
     """Characters on reels, clipped to one line: a split-flap board (kind="flap", Moscow: hard steps)
@@ -566,7 +566,7 @@ def ratings(t, theme, mobile=False):
             lines = chips_layout(chips, x_chips, W - x0 - 14, fs)
             top = 12
             h = max(66, 2 * top + len(lines) * chip_h + (len(lines) - 1) * 8)
-        g = [f'<g class="in" style="animation-delay:{i*.2:.1f}s">',
+        g = [f'<g class="in" style="animation-delay:{i * DUR["ratings_step"]:.1f}s">',   # slow, calm rows: all done before strips
              f'<rect x="{x0}" y="{y}" width="{W-2*x0}" height="{h}" rx="{RAD["inner"]}" fill="{t["s_strip"]}"{sh}/>',
              f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{col}"/>',
              marker(kind, x0 + 30, y + 22, PAPER[kind], 5),
