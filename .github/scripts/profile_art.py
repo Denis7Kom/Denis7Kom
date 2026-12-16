@@ -304,6 +304,17 @@ def holo(x, y, s, fs, accent):
             + f'<text {txt} fill="url(#foil)">{esc(s)}</text>'
             f'<g clip-path="url(#foilc)"><path class="sheen" d="M{x - 30} {y + 6} l14 0 l22 -{size + 8} l-14 0Z" fill="#fff" fill-opacity=".7"/></g>')
 
+def stamp(cx, cy, rot, col, code, word, delay, small="xs"):
+    """A rubber stamp: airport code, flight number, DEPARTED or ARRIVED, in a double frame. It thumps
+    onto the pass (drops from 1.5x, a small bounce) and lifts before the beat repeats; at rest it is
+    simply printed there, so reduced motion shows both stamps."""
+    return (f'<g transform="translate({cx} {cy}) rotate({rot})"><g class="stamp" style="animation-delay:{delay:g}s">'
+            f'<rect x="-62" y="-34" width="124" height="68" rx="{RAD["inner"]}" fill="none" stroke="{col}" stroke-width="3"/>'
+            f'<rect x="-57" y="-29" width="114" height="58" rx="2" fill="none" stroke="{col}"/>'
+            + tx(0, -12, code, small, col, anchor="middle", weight=700, ls="label")
+            + tx(0, 6, "DEN7BEST", "md", col, anchor="middle", weight=700)
+            + tx(0, 22, word, small, col, anchor="middle", weight=700) + '</g></g>')
+
 def typed(x, y, s, fs, ink, cursor, bg):
     """A line that types itself, holds, erases and types again: a paper-coloured cover steps away
     one character at a time, the caret riding its edge. At rest the cover sits off the line."""
@@ -320,7 +331,8 @@ BP_TITLE = "Boarding pass, flight DEN7BEST, Moscow SVO to Naples NAP"
 BP_DESC = ("Passenger Denis Komarov. Class: application security and secure development lifecycle (AppSec, SSDLC). "
            "Gate: open to work. Seat: internship or junior role, or freelance. "
            "A small aircraft flies once along the route from Moscow to Naples. The passenger name types and erases "
-           "in a loop, the gate status pulses softly and each barcode bar snaps sideways in a wave.")
+           "in a loop, the gate status pulses softly, each barcode bar snaps sideways in a wave, and two stamps, "
+           "SVO departed and NAP arrived, thump onto the pass.")
 # Three loops on one 8 s beat (Den asked for them to run forever): the gate breathes 4 times, the name types,
 # holds and erases once, the barcode runs a wave of snaps twice. Resting state = everything shown, so reduced motion is still.
 BP_BEAT = 8.0
@@ -332,6 +344,9 @@ def bp_style():
               "@keyframes bar{0%{transform:none} 1.5%{transform:translateX(var(--j))} 3.5%{transform:translateX(calc(var(--j) * -.5))}"
               " 5.5%{transform:none}} ")
     return (".route{stroke-dasharray:4 7} " + reel_css("flap") +
+            f".stamp{{opacity:.9;transform-box:fill-box;transform-origin:center;animation:stamp {b:g}s infinite}} "
+            "@keyframes stamp{0%,8%{opacity:0;transform:scale(1.5);animation-timing-function:cubic-bezier(.5,0,1,1)}"
+            " 11%{opacity:.9;transform:scale(.96)} 12.5%,86%{opacity:.9;transform:none} 92%,100%{opacity:0;transform:none}} " +
             f".sheen{{opacity:0;animation:sheen {b / 2:g}s ease-in-out infinite}} "
             f"@keyframes sheen{{0%{{opacity:0;transform:none}} 8%{{opacity:1}} 40%{{opacity:1;transform:translateX({SHEEN_TRAVEL}px)}}"
             f" 46%,100%{{opacity:0;transform:translateX({SHEEN_TRAVEL}px)}}}} " +
@@ -346,7 +361,7 @@ PLANE = "M0-4 L14 0 L0 4 L3 0Z M2-1 L-6-9 L-2-9 L8-1Z M2 1 L-6 9 L-2 9 L8 1Z"
 
 def boarding_pass(t, theme, mobile=False):
     paper = theme == "light"
-    W, H = (NARROW, 452) if mobile else (WIDE, 300)
+    W, H = (NARROW, 524) if mobile else (WIDE, 300)
     shadow = ('<filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".18"/></filter>'
               if paper else "")
     filt = ' filter="url(#sh)"' if paper else ""
@@ -356,7 +371,7 @@ def boarding_pass(t, theme, mobile=False):
     if mobile:
         R = W - 28
         arc = '<path id="arc" d="M150 96 Q220 44 290 96"/>'
-        stub_y = 330
+        stub_y = 402
         body = [
             f'<rect x="4" y="4" width="{W-8}" height="6" fill="{t["red"]}"/>',
             tx(28, 42, "BOARDING PASS", "sm", t["muted"], ls="label"),
@@ -374,6 +389,7 @@ def boarding_pass(t, theme, mobile=False):
                         else typed(x, y + 24, val, "md", t["ink"], t["neon"], t["bg"]) if lbl == "PASSENGER"
                         else tx(x, y + 24, val, "md", t["ink"]))
         body.append(tx(228, 306, "or FREELANCE", "sm", t["muted"]))
+        body += [stamp(112, 356, -8, t["red"], "SVO", "DEPARTED", 0, "sm"), stamp(258, 360, 6, t["neon"], "NAP", "ARRIVED", 1.2, "sm")]
         stub = [f'<line x1="4" y1="{stub_y}" x2="{W-4}" y2="{stub_y}" stroke="{t["muted"]}" stroke-dasharray="3 6"/>',
                 f'<rect x="4" y="{stub_y+4}" width="{W-8}" height="{H-stub_y-16}" fill="{t["stub"]}"/>',
                 tx(28, stub_y + 34, "Carta d'imbarco", "md", t["stub_accent"], cls="s", italic=True),
@@ -400,6 +416,7 @@ def boarding_pass(t, theme, mobile=False):
                         else typed(x, 262, val, "md", t["ink"], t["neon"], t["bg"]) if lbl == "PASSENGER"
                         else tx(x, 262, val, "md", t["ink"]))
         body.append(tx(490, 280, "or FREELANCE", "xs", t["muted"]))
+        body += [stamp(304, 166, -8, t["red"], "SVO", "DEPARTED", 0), stamp(428, 170, 6, t["neon"], "NAP", "ARRIVED", 1.2)]
         stub = [f'<line x1="668" y1="4" x2="668" y2="{H-8}" stroke="{t["muted"]}" stroke-dasharray="3 6"/>',
                 f'<rect x="672" y="4" width="228" height="{H-12}" fill="{t["stub"]}"/>',
                 f'<rect x="672" y="4" width="228" height="6" fill="{t["stub_accent"]}"/>',
