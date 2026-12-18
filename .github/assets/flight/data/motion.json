@@ -1,6 +1,6 @@
 {
  "stats": {
-  "id": "2026-12-18T05:38Z",
+  "id": "2026-12-18T13:02Z",
   "prev": {
    "user": "Denis7Kom",
    "basis": "bytes",
@@ -10,7 +10,7 @@
    "issues": 102,
    "stars": 8,
    "repos": 13,
-   "fetched": "2026-12-17T22:16Z"
+   "fetched": "2026-12-18T05:38Z"
   },
   "cur": {
    "user": "Denis7Kom",
@@ -21,20 +21,20 @@
    "issues": 102,
    "stars": 8,
    "repos": 13,
-   "fetched": "2026-12-18T05:38Z"
+   "fetched": "2026-12-18T13:02Z"
   }
  },
  "metar": {
-  "id": "2026-12-18T05:38Z",
+  "id": "2026-12-18T13:02Z",
   "prev": {
-   "station": "LIRN",
-   "raw": "METAR LIRN 172150Z 07003KT 9999 FEW040 10/07 Q1022 NOSIG",
-   "fetched": "2026-12-17T22:16Z"
-  },
-  "cur": {
    "station": "LIRN",
    "raw": "METAR LIRN 180520Z 21003KT 160V270 9999 SCT035 13/09 Q1020 NOSIG",
    "fetched": "2026-12-18T05:38Z"
+  },
+  "cur": {
+   "station": "LIRN",
+   "raw": "METAR LIRN 181250Z 18008G20KT 130V230 9999 SCT035 BKN070 16/11 Q1019 NOSIG",
+   "fetched": "2026-12-18T13:02Z"
   }
  },
  "contributions": {
