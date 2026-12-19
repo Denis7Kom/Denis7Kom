@@ -2,23 +2,15 @@
  "cid": 1942713,
  "pilot_hours": 419.8,
  "atc_hours": 0,
- "online": {
-  "type": "pilot",
-  "callsign": "UAL965",
-  "dep": "UUDD",
-  "arr": "KEWR",
-  "aircraft": "B77W",
-  "altitude": 18833,
-  "groundspeed": 301
- },
+ "online": null,
  "last": {
   "callsign": "UAL965",
   "type": "pilot",
   "start": "2026-12-19T00:42:28Z",
-  "end": null,
+  "end": "2026-12-19T13:27:56Z",
   "dep": "UUDD",
   "arr": "KEWR",
   "aircraft": "B77W"
  },
- "fetched": "2026-12-19T12:33Z"
+ "fetched": "2026-12-19T21:29Z"
 }
