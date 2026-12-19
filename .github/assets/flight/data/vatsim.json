@@ -8,14 +8,17 @@
   "dep": "UUDD",
   "arr": "KEWR",
   "aircraft": "B77W",
-  "altitude": 31125,
-  "groundspeed": 477
+  "altitude": 18833,
+  "groundspeed": 301
  },
  "last": {
   "callsign": "UAL965",
   "type": "pilot",
   "start": "2026-12-19T00:42:28Z",
-  "end": null
+  "end": null,
+  "dep": "UUDD",
+  "arr": "KEWR",
+  "aircraft": "B77W"
  },
- "fetched": "2026-12-19T05:28Z"
+ "fetched": "2026-12-19T12:33Z"
 }
