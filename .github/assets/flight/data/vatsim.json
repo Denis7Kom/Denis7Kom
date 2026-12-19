@@ -2,15 +2,20 @@
  "cid": 1942713,
  "pilot_hours": 419.8,
  "atc_hours": 0,
- "online": null,
- "last": {
-  "callsign": "AFL320",
+ "online": {
   "type": "pilot",
-  "start": "2026-12-12T18:16:39Z",
-  "end": "2026-12-13T06:13:19Z",
-  "dep": "UUEE",
-  "arr": "VRMM",
-  "aircraft": "B77W"
+  "callsign": "UAL965",
+  "dep": "UUDD",
+  "arr": "KEWR",
+  "aircraft": "B77W",
+  "altitude": 31125,
+  "groundspeed": 477
  },
- "fetched": "2026-12-18T22:12Z"
+ "last": {
+  "callsign": "UAL965",
+  "type": "pilot",
+  "start": "2026-12-19T00:42:28Z",
+  "end": null
+ },
+ "fetched": "2026-12-19T05:28Z"
 }
