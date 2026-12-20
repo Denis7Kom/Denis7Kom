@@ -1,20 +1,20 @@
 {
  "user": "Denis7Kom",
  "basis": "bytes",
- "contributions": 1850,
- "commits": 1355,
- "prs": 334,
+ "contributions": 1855,
+ "commits": 1357,
+ "prs": 337,
  "issues": 113,
  "stars": 8,
  "repos": 13,
  "languages": [
   [
    "HTML",
-   15016348
+   15259018
   ],
   [
    "JavaScript",
-   962681
+   1005316
   ],
   [
    "Java",
@@ -22,7 +22,7 @@
   ],
   [
    "CSS",
-   234397
+   241423
   ],
   [
    "Python",
@@ -41,5 +41,5 @@
    1513
   ]
  ],
- "fetched": "2026-12-20T05:20Z"
+ "fetched": "2026-12-20T12:39Z"
 }
