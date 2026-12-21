@@ -132,6 +132,7 @@ def colour_pairs(t):
     p += [(t[k], t["s_bg"], 4.5) for k in ("s_title", "s_note")]
     p += [(t[k], t["s_bg"], 3.0) for k in ("done", "active", "learning")]   # legend marks on the board
     p += [(t[k], t["s_strip"], 4.5) for k in ("s_ink", "s_lbl", "s_live")]
+    p += [(c, t["s_strip"], 4.5) for c in ("#8A4B00", "#1556A0")]
     p += [(t[k], t["f_panel"], 4.5) for k in ("f_head", "f_text", "f_foot", "f_pilot", "f_atc")]
     p += [(c, t["f_panel"], 4.5) for c in CAT_COL.values()]
     p += [(PAPER[k], t["s_strip"], 3.0) for k in PAPER]          # bands, chip borders, status marks
@@ -819,8 +820,10 @@ def strip_bay(t, theme, mobile=False):
         if is_vatsim:
             badge_x = x0 + 29 if mobile else 321
             badge_y = y + 73 if mobile else y + 23
-            badge_col = t["s_lbl"] if status == "OFFLINE" else ("#8A4B00" if status in ("DEPARTING", "ON GROUND") else t["s_live"])
-            pulse = ' class="status-pulse"' if status != "OFFLINE" else ""
+            badge_col = (t["s_lbl"] if status == "OFFLINE" else
+                         "#8A4B00" if status in ("DEPARTING", "ON GROUND") else
+                         "#1556A0" if status in ("CONTROLLING", "OBSERVING") else t["s_live"])
+            pulse = ' class="status-pulse"' if status not in ("OFFLINE", "ONLINE", "OBSERVING") else ""
             g.append(f'<circle cx="{badge_x}" cy="{badge_y}" r="4" fill="{badge_col}"{pulse}/>'
                      + tx(badge_x + 10, badge_y + 5, status, "sm", badge_col, weight=700))
         if mobile:
