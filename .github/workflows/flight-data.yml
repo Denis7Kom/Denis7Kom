@@ -1,7 +1,7 @@
 name: Flight data
 on:
   schedule:
-    - cron: '*/5 * * * *'  # VATSIM presence
+    - cron: '*/10 * * * *'  # VATSIM presence
     - cron: '2,32 * * * *'  # METAR
     - cron: '23 */6 * * *'  # GitHub statistics
   workflow_dispatch:
@@ -48,7 +48,7 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           case "$EVENT_NAME:$SCHEDULE" in
-            'schedule:*/5 * * * *') sources='vatsim' ;;
+            'schedule:*/10 * * * *') sources='vatsim' ;;
             'schedule:2,32 * * * *') sources='metar' ;;
             'schedule:23 */6 * * *') sources='stats contributions' ;;
             *) sources='vatsim metar stats contributions' ;;

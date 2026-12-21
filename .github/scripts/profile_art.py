@@ -701,14 +701,11 @@ STRIPS = [  # band, name, role, details  (source: denis-aviation, Dec 2026)
 ]
 
 def vatsim_status(v):
-    """Return the badge and detail lines; phases are estimates, not VATSIM states."""
+    """Return online/offline and the available session or recent flight details."""
     v = v or {}
     on = v.get("online")
     if on:
         kind = on.get("type")
-        phase = on.get("phase", "ONLINE") if kind == "pilot" else ("CONTROLLING" if kind == "atc" else "OBSERVING")
-        if phase not in {"ONLINE", "DEPARTING", "ON GROUND", "CLIMBING", "CRUISING", "DESCENDING", "CONTROLLING", "OBSERVING"}:
-            phase = "ONLINE"
         bits = [on.get("callsign") or ""]
         if on.get("dep") and on.get("arr"):
             bits.append(f'{on["dep"]} → {on["arr"]}')
@@ -716,7 +713,7 @@ def vatsim_status(v):
             bits.append(on["aircraft"])
         if kind == "atc" and on.get("frequency"):
             bits.append(on["frequency"])
-        return phase, " · ".join(filter(None, bits)), ""
+        return "ONLINE", " · ".join(filter(None, bits)), ""
     last = v.get("last") or {}
     if last.get("type") != "pilot":
         return "OFFLINE", "", ""
@@ -820,10 +817,8 @@ def strip_bay(t, theme, mobile=False):
         if is_vatsim:
             badge_x = x0 + 29 if mobile else 321
             badge_y = y + 73 if mobile else y + 23
-            badge_col = (t["s_lbl"] if status == "OFFLINE" else
-                         "#8A4B00" if status in ("DEPARTING", "ON GROUND") else
-                         "#1556A0" if status in ("CONTROLLING", "OBSERVING") else t["s_live"])
-            pulse = ' class="status-pulse"' if status not in ("OFFLINE", "ONLINE", "OBSERVING") else ""
+            badge_col = t["s_lbl"] if status == "OFFLINE" else t["s_live"]
+            pulse = ""
             g.append(f'<circle cx="{badge_x}" cy="{badge_y}" r="4" fill="{badge_col}"{pulse}/>'
                      + tx(badge_x + 10, badge_y + 5, status, "sm", badge_col, weight=700))
         if mobile:
