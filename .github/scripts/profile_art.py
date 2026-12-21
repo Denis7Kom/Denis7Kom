@@ -694,7 +694,7 @@ def ratings(t, theme, mobile=False):
 STRIPS = [  # band, name, role, details  (source: denis-aviation, Dec 2026)
     ("red", "INFINITE FLT", "IFATC SPECIALIST", "DENISKOM · EXPERT SERVER · TWR + GND · 1250+ H FLOWN"),
     ("amber", "ATC TRAINING", "VATITA · IFATC · ATCMH", "APP · DEP · CTR IN TRAINING · 7800+ H CONTROLLING"),
-    ("blue", "VATSIM", "PILOT · CMEL", "VATRUS + VATSTAR · M2 IR · OCEANIC"),
+    ("blue", "VATSIM", "PILOT · CMEL", ""),
     ("rust", "MSFS 2020", "PILOT", "1830 H · FENIX · PMDG · FBW · ALSO ON IVAO"),
     ("green", "LOGBOOK", "VOLANTA", "246 H RECORDED · 53 FLIGHTS · 68 AIRPORTS"),
 ]
@@ -800,12 +800,10 @@ def strip_bay(t, theme, mobile=False):
     rows, rails = [], []
     for i, (band, name, role, det) in enumerate(strips):
         is_vatsim = name == "VATSIM"
-        extra = recent if is_vatsim and status == "OFFLINE" else ""
-        if is_vatsim and status != "OFFLINE":
-            det = flight_details or "CONNECTED TO VATSIM"
+        extra = (recent if status == "OFFLINE" else flight_details) if is_vatsim else ""
         if mobile:
-            det_lines = wrap(det, 40)
-            h = 64 + 20 * len(det_lines) + (20 * len(wrap(extra, 40)) if extra else 0) + 6
+            det_lines = [] if is_vatsim else wrap(det, 40)
+            h = 64 + 20 * (1 if is_vatsim else len(det_lines)) + (20 * len(wrap(extra, 40)) if extra else 0) + 6
         else:
             h = 64
         if theme == "light":  # metal holder rails of a daylight strip board
@@ -819,20 +817,22 @@ def strip_bay(t, theme, mobile=False):
              tx(x0 + 24, y + 30, name, "lg", t["s_ink"], weight=700),
              tx(x0 + 24, y + 51, role, "sm", t["s_lbl"])]
         if is_vatsim:
-            badge_x = 292 if mobile else 184
+            badge_x = x0 + 29 if mobile else 321
+            badge_y = y + 73 if mobile else y + 23
             badge_col = t["s_lbl"] if status == "OFFLINE" else ("#8A4B00" if status in ("DEPARTING", "ON GROUND") else t["s_live"])
             pulse = ' class="status-pulse"' if status != "OFFLINE" else ""
-            g.append(f'<circle cx="{badge_x}" cy="{y + 24}" r="4" fill="{badge_col}"{pulse}/>'
-                     + tx(badge_x + 10, y + 29, status, "sm", badge_col, weight=700))
+            g.append(f'<circle cx="{badge_x}" cy="{badge_y}" r="4" fill="{badge_col}"{pulse}/>'
+                     + tx(badge_x + 10, badge_y + 5, status, "sm", badge_col, weight=700))
         if mobile:
             g += [tx(x0 + 24, y + 78 + 20 * j, s, "sm", t["s_ink"]) for j, s in enumerate(det_lines)]
             if extra:
-                sy = y + 78 + 20 * len(det_lines)
+                sy = y + 78 + 20 * (1 if is_vatsim else len(det_lines))
                 for j, line in enumerate(wrap(extra, 40)):
                     g.append(tx(x0 + 24, sy + 20 * j, line, "sm", t["s_lbl"]))
         else:
             g.append(f'<line x1="300" y1="{y}" x2="300" y2="{y+h}" stroke="{t["s_div"]}"/>')
-            g.append(tx(316, y + (28 if extra else 38), det, "md", t["s_ink"]))
+            if not is_vatsim:
+                g.append(tx(316, y + (28 if extra else 38), det, "md", t["s_ink"]))
             if extra:
                 g.append(tx(316, y + 51, extra, "xs", t["s_lbl"]))
         g.append(extra_fx + "</g>")
