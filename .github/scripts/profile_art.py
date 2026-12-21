@@ -694,7 +694,7 @@ def ratings(t, theme, mobile=False):
 STRIPS = [  # band, name, role, details  (source: denis-aviation, Dec 2026)
     ("red", "INFINITE FLT", "IFATC SPECIALIST", "DENISKOM · EXPERT SERVER · TWR + GND · 1250+ H FLOWN"),
     ("amber", "ATC TRAINING", "VATITA · IFATC · ATCMH", "APP · DEP · CTR IN TRAINING · 7800+ H CONTROLLING"),
-    ("blue", "VATSIM", "PILOT · CMEL", ""),
+    ("blue", "VATSIM", "PILOT · 1942713", ""),
     ("rust", "MSFS 2020", "PILOT", "1830 H · FENIX · PMDG · FBW · ALSO ON IVAO"),
     ("green", "LOGBOOK", "VOLANTA", "246 H RECORDED · 53 FLIGHTS · 68 AIRPORTS"),
 ]
