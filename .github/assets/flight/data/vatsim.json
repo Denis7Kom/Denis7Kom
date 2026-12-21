@@ -1,6 +1,17 @@
 {
  "cid": 1942713,
- "online": null,
+ "online": {
+  "type": "pilot",
+  "callsign": "UAL100",
+  "dep": null,
+  "arr": null,
+  "aircraft": null,
+  "altitude": 1964,
+  "groundspeed": 0,
+  "logon_time": "2026-12-21T03:37:02.1831585Z",
+  "sample_time": "2026-12-21T03:40:32.6006456Z",
+  "phase": "ON GROUND"
+ },
  "last": {
   "callsign": "UAL965",
   "type": "pilot",
