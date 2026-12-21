@@ -1,7 +1,5 @@
 {
  "cid": 1942713,
- "pilot_hours": 431.9,
- "atc_hours": 0,
  "online": null,
  "last": {
   "callsign": "UAL965",
@@ -12,5 +10,6 @@
   "arr": "KEWR",
   "aircraft": "B77W"
  },
- "fetched": "2026-12-20T21:46Z"
+ "source_error": false,
+ "history_pending": false
 }
