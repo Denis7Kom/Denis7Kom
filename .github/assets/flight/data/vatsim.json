@@ -1,25 +1,11 @@
 {
  "cid": 1942713,
- "online": {
-  "type": "pilot",
-  "callsign": "UAL100",
-  "dep": null,
-  "arr": null,
-  "aircraft": null,
-  "altitude": 1964,
-  "groundspeed": 0,
-  "logon_time": "2026-12-21T03:37:02.1831585Z",
-  "sample_time": "2026-12-21T03:52:14.1405351Z",
-  "phase": "ON GROUND"
- },
+ "online": null,
  "last": {
-  "callsign": "UAL965",
+  "callsign": "UAL100",
   "type": "pilot",
-  "start": "2026-12-19T00:42:28Z",
-  "end": "2026-12-19T13:27:56Z",
-  "dep": "UUDD",
-  "arr": "KEWR",
-  "aircraft": "B77W"
+  "start": "2026-12-21T04:33:03Z",
+  "end": "2026-12-21T04:52:20Z"
  },
  "source_error": false,
  "history_pending": false
