@@ -85,50 +85,107 @@ def metar():
             last = e
     raise last or RuntimeError("no METAR")
 
-def vatsim():
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-    stats = json.loads(get(f"{VATSIM_API}/stats"))
-    out = {"cid": VATSIM_CID, "pilot_hours": round(stats.get("pilot") or 0, 1),
-           "atc_hours": round(stats.get("atc") or 0, 1), "online": None, "last": None, "fetched": now}
-    feed = json.loads(get(VATSIM_FEED))
-    for p in feed.get("pilots", []):
-        if p.get("cid") == VATSIM_CID:
+def vatsim(previous=None):
+    """Use the public network feed as the authority for presence.
+
+    Flight phases are estimates from groundspeed and consecutive altitudes, not
+    statuses published by VATSIM. History is optional and kept on failures.
+    """
+    previous = previous or {}
+    out = {"cid": VATSIM_CID, "online": None, "last": previous.get("last"),
+           "source_error": False}
+    try:
+        feed = json.loads(get(VATSIM_FEED))
+        if not isinstance(feed.get("pilots"), list) or not isinstance(feed.get("controllers"), list):
+            raise ValueError("invalid VATSIM feed")
+        for p in feed["pilots"]:
+            if p.get("cid") != VATSIM_CID:
+                continue
             fp = p.get("flight_plan") or {}
-            out["online"] = {"type": "pilot", "callsign": p["callsign"], "dep": fp.get("departure"),
-                             "arr": fp.get("arrival"), "aircraft": fp.get("aircraft_short"),
-                             "altitude": p.get("altitude"), "groundspeed": p.get("groundspeed")}
-    for c in feed.get("controllers", []):
-        if c.get("cid") == VATSIM_CID and c.get("facility", 0) > 0:  # facility 0 = observer
-            out["online"] = {"type": "atc", "callsign": c["callsign"], "frequency": c.get("frequency")}
-    try:  # last finished session, with the route of its flight plan when there is one
-        hist = json.loads(get(f"{VATSIM_API}/history?limit=1")).get("items") or []
-        if hist:
-            h = hist[0]
-            out["last"] = {"callsign": h["callsign"], "type": "pilot" if h.get("type") == 1 else "atc",
-                           "start": h["start"], "end": h["end"]}
-            for fp in json.loads(get(f"{VATSIM_API}/flightplans")):
-                if fp.get("connection_id") == h["id"]:
-                    out["last"].update(dep=fp.get("dep"), arr=fp.get("arr"),
-                                       aircraft=(fp.get("aircraft") or "").split("/")[0] or None)
+            on = {"type": "pilot", "callsign": p.get("callsign"),
+                  "dep": fp.get("departure"), "arr": fp.get("arrival"),
+                  "aircraft": fp.get("aircraft_short"), "altitude": p.get("altitude"),
+                  "groundspeed": p.get("groundspeed"), "logon_time": p.get("logon_time"),
+                  "sample_time": p.get("last_updated")}
+            on["phase"] = pilot_phase(on, previous.get("online"))
+            out["online"] = on
+            break
+        if not out["online"]:
+            for c in feed["controllers"]:
+                if c.get("cid") == VATSIM_CID:
+                    out["online"] = {"type": "atc" if c.get("facility", 0) > 0 else "observer",
+                                     "callsign": c.get("callsign"), "frequency": c.get("frequency")}
                     break
-    except Exception as e:  # history is optional
-        print(f"vatsim history: skipped ({type(e).__name__}: {e})", file=sys.stderr)
+    except Exception as e:
+        out["source_error"] = True
+        print(f"vatsim feed unavailable: {type(e).__name__}: {e}", file=sys.stderr)
+        return out
+    # Query history only on an offline transition or when no history is cached.
+    if not out["online"] and (previous.get("online") or previous.get("source_error") or not out["last"] or out["last"].get("type") != "pilot"):
+        try:
+            hist = json.loads(get(f"{VATSIM_API}/history?limit=100")).get("items") or []
+            h = next((h for h in hist if h.get("type") == 1 and h.get("end")), None)
+            if h:
+                last = {"callsign": h.get("callsign"), "type": "pilot", "start": h.get("start"), "end": h["end"]}
+                for fp in json.loads(get(f"{VATSIM_API}/flightplans")):
+                    if fp.get("connection_id") == h.get("id"):
+                        last.update(dep=fp.get("dep"), arr=fp.get("arr"),
+                                    aircraft=(fp.get("aircraft") or "").split("/")[0] or None)
+                        break
+                out["last"] = last
+        except Exception as e:
+            print(f"vatsim history: kept previous ({type(e).__name__}: {e})", file=sys.stderr)
     return out
+
+
+def pilot_phase(current, previous):
+    speed = current.get("groundspeed")
+    if not isinstance(speed, (int, float)) or speed < 0:
+        return "ONLINE"
+    if speed < 50:
+        return "ON GROUND"
+    if previous and previous.get("type") == "pilot" and current.get("logon_time") and current.get("logon_time") == previous.get("logon_time"):
+        try:
+            now = datetime.fromisoformat(current["sample_time"].replace("Z", "+00:00"))
+            before = datetime.fromisoformat(previous["sample_time"].replace("Z", "+00:00"))
+            seconds = (now - before).total_seconds()
+            if 60 <= seconds <= 1200:
+                rate = (float(current["altitude"]) - float(previous["altitude"])) * 60 / seconds
+                if rate >= 300:
+                    return "CLIMBING"
+                if rate <= -300:
+                    return "DESCENDING"
+                return "CRUISING"
+        except (KeyError, ValueError, TypeError):
+            pass
+    return "ONLINE"
 
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     out.mkdir(parents=True, exist_ok=True)
+    requested = set(sys.argv[2:]) or {"contributions", "stats", "metar", "vatsim"}
+    sources = {"contributions": contributions, "stats": stats, "metar": metar, "vatsim": vatsim}
+    unknown = requested - sources.keys()
+    if unknown:
+        sys.exit(f"Unknown sources: {', '.join(sorted(unknown))}")
     failed = 0
-    sources = (("contributions", contributions), ("stats", stats), ("metar", metar), ("vatsim", vatsim))
-    for name, fn in sources:
+    for name in sorted(requested):
         try:
-            data = fn()
-            (out / f"{name}.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+            path = out / f"{name}.json"
+            if name == "vatsim":
+                try:
+                    previous = json.loads(path.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    previous = {}
+                data = vatsim(previous)
+            else:
+                data = sources[name]()
+            path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
             print(f"{name}: updated")
         except Exception as e:
             failed += 1
             print(f"{name}: kept previous data ({type(e).__name__}: {e})", file=sys.stderr)
-    sys.exit(1 if failed == len(sources) else 0)
+    sys.exit(1 if failed == len(requested) else 0)
 
 if __name__ == "__main__":
     main()
