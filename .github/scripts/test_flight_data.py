@@ -45,6 +45,14 @@ class VatsimTests(unittest.TestCase):
         with patch.object(fetch, "get", side_effect=map(json.dumps, [feed, hist, plans])):
             self.assertEqual(fetch.vatsim({})["last"]["callsign"], "PILOT")
 
+    def test_all_connection_types_show_online(self):
+        for kind in ("pilot", "atc", "observer"):
+            with self.subTest(kind=kind):
+                badge, details, recent = art.vatsim_status({"online": {"type": kind, "phase": "DESCENDING", "callsign": "TEST"}})
+                self.assertEqual(badge, "ONLINE")
+                self.assertIn("TEST", details)
+        self.assertEqual(art.vatsim_status({"online": None})[0], "OFFLINE")
+
     def test_artwork_all_themes_and_layouts(self):
         for status in (None, {"type": "pilot", "callsign": "UAL965", "dep": "UUDD", "arr": "KEWR", "phase": "CLIMBING"}):
             data = {"online": status, "last": {"type": "pilot", "callsign": "UAL965", "dep": "UUDD", "arr": "KEWR", "end": "2026-12-19T13:00:00Z"}}
@@ -53,7 +61,8 @@ class VatsimTests(unittest.TestCase):
                     for mobile in (False, True):
                         svg = art.strip_bay(colours, theme, mobile)
                         ET.fromstring(svg)
-                        self.assertIn("CLIMBING" if status else "OFFLINE", svg)
+                        self.assertIn("ONLINE" if status else "OFFLINE", svg)
+                        self.assertNotIn("CLIMBING", svg)
                         self.assertEqual("MOST RECENT FLIGHT" in svg, not bool(status))
                         self.assertNotIn("CURRENT FLIGHT", svg)
                         self.assertEqual(art.check_motion("strips", svg)[0], [])
