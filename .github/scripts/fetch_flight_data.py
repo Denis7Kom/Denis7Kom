@@ -93,7 +93,7 @@ def vatsim(previous=None):
     """
     previous = previous or {}
     out = {"cid": VATSIM_CID, "online": None, "last": previous.get("last"),
-           "source_error": False}
+           "source_error": False, "history_pending": bool(previous.get("history_pending"))}
     try:
         feed = json.loads(get(VATSIM_FEED))
         if not isinstance(feed.get("pilots"), list) or not isinstance(feed.get("controllers"), list):
@@ -121,7 +121,7 @@ def vatsim(previous=None):
         print(f"vatsim feed unavailable: {type(e).__name__}: {e}", file=sys.stderr)
         return out
     # Query history only on an offline transition or when no history is cached.
-    if not out["online"] and (previous.get("online") or previous.get("source_error") or not out["last"] or out["last"].get("type") != "pilot"):
+    if not out["online"] and (previous.get("online") or previous.get("source_error") or previous.get("history_pending") or not out["last"] or out["last"].get("type") != "pilot"):
         try:
             hist = json.loads(get(f"{VATSIM_API}/history?limit=100")).get("items") or []
             h = next((h for h in hist if h.get("type") == 1 and h.get("end")), None)
@@ -133,7 +133,11 @@ def vatsim(previous=None):
                                     aircraft=(fp.get("aircraft") or "").split("/")[0] or None)
                         break
                 out["last"] = last
+                out["history_pending"] = False
+            else:
+                out["history_pending"] = True
         except Exception as e:
+            out["history_pending"] = True
             print(f"vatsim history: kept previous ({type(e).__name__}: {e})", file=sys.stderr)
     return out
 
