@@ -818,7 +818,7 @@ def strip_bay(t, theme, mobile=False):
             badge_x = x0 + 29 if mobile else 321
             badge_y = y + 73 if mobile else y + 23
             badge_col = t["s_lbl"] if status == "OFFLINE" else t["s_live"]
-            pulse = ""
+            pulse = ' class="status-pulse"' if status == "ONLINE" else ""
             g.append(f'<circle cx="{badge_x}" cy="{badge_y}" r="4" fill="{badge_col}"{pulse}/>'
                      + tx(badge_x + 10, badge_y + 5, status, "sm", badge_col, weight=700))
         if mobile:
