@@ -49,7 +49,7 @@ DUR = dict(reveal=.6, stagger=.2, blink=.5, flap=.5, flap_step=.05, roll=.9, rol
 #     of a card lasts its beat or an exact fraction of it, so the loops stay in step and never drift
 #   * a CSS reveal ends by REVEAL_END; a SMIL story (plane, climb-out, typed radio) plays once, by STORY_END
 #   * no SVG over MAX_KB
-LOOP_CARDS = ("boarding-pass", "radar", "radio")
+LOOP_CARDS = ("boarding-pass", "radar", "radio", "strips")
 # Cards below the fold finish their entrance before anyone scrolls to them (an <img> SVG cannot see the
 # viewport). So they replay it: the same entrance every REPLAY seconds, still for the rest of the cycle.
 REPLAY = 20.0
@@ -694,32 +694,42 @@ def ratings(t, theme, mobile=False):
 STRIPS = [  # band, name, role, details  (source: denis-aviation, Dec 2026)
     ("red", "INFINITE FLT", "IFATC SPECIALIST", "DENISKOM · EXPERT SERVER · TWR + GND · 1250+ H FLOWN"),
     ("amber", "ATC TRAINING", "VATITA · IFATC · ATCMH", "APP · DEP · CTR IN TRAINING · 7800+ H CONTROLLING"),
-    ("blue", "VATSIM", "PILOT · CMEL", "VATRUS + VATSTAR · M2 IR · OCEANIC · {vatsim_hours} H FLOWN"),
+    ("blue", "VATSIM", "PILOT · CMEL", "VATRUS + VATSTAR · M2 IR · OCEANIC"),
     ("rust", "MSFS 2020", "PILOT", "1830 H · FENIX · PMDG · FBW · ALSO ON IVAO"),
     ("green", "LOGBOOK", "VOLANTA", "246 H RECORDED · 53 FLIGHTS · 68 AIRPORTS"),
 ]
 
 def vatsim_status(v):
-    """(live, short text for the strip, sentence for the description) from vatsim.json."""
-    if not v:
-        return False, "", ""
+    """Return the badge and detail lines; phases are estimates, not VATSIM states."""
+    v = v or {}
     on = v.get("online")
     if on:
-        stamp = v["fetched"][11:16].replace(":", "") + "Z"
-        if on["type"] == "atc":
-            tail = f'{on["callsign"]} {on.get("frequency") or ""}'.strip()
-        else:
-            route = f'{on["dep"]}-{on["arr"]}' if on.get("dep") and on.get("arr") else ""
-            tail = f'{on["callsign"]} {route}'.strip()
-        return True, f"ONLINE {stamp} · {on['callsign']}", f"Online on VATSIM at {stamp} as {tail}."
-    last = v.get("last")
-    if not last:
-        return False, "", ""
-    y, m, d = last["end"][:10].split("-")
-    when = f"{int(d)} {MONTHS[int(m) - 1]}"
-    route = f' {last["dep"]}-{last["arr"]}' if last.get("dep") and last.get("arr") else ""
-    return False, f'LAST SESSION {last["callsign"]}{route} · {when}', \
-        f'Last VATSIM session: {last["callsign"]}{route.replace("-", " to ")}, {when} {y}.'
+        kind = on.get("type")
+        phase = on.get("phase", "ONLINE") if kind == "pilot" else ("CONTROLLING" if kind == "atc" else "OBSERVING")
+        if phase not in {"ONLINE", "DEPARTING", "ON GROUND", "CLIMBING", "CRUISING", "DESCENDING", "CONTROLLING", "OBSERVING"}:
+            phase = "ONLINE"
+        bits = [on.get("callsign") or ""]
+        if on.get("dep") and on.get("arr"):
+            bits.append(f'{on["dep"]} → {on["arr"]}')
+        if on.get("aircraft"):
+            bits.append(on["aircraft"])
+        if kind == "atc" and on.get("frequency"):
+            bits.append(on["frequency"])
+        return phase, " · ".join(filter(None, bits)), ""
+    last = v.get("last") or {}
+    if last.get("type") != "pilot":
+        return "OFFLINE", "", ""
+    bits = [last.get("callsign") or ""]
+    if last.get("dep") and last.get("arr"):
+        bits.append(f'{last["dep"]} → {last["arr"]}')
+    if last.get("aircraft"):
+        bits.append(last["aircraft"])
+    try:
+        dt = datetime.fromisoformat(last["end"].replace("Z", "+00:00"))
+        bits.append(f"{dt.day} {MONTHS[dt.month - 1]} {dt.year}")
+    except (KeyError, ValueError, TypeError):
+        pass
+    return "OFFLINE", "", "MOST RECENT FLIGHT · " + " · ".join(filter(None, bits)) if any(bits) else ""
 
 # One strip, one kind of motion, each taken from what the strip says. They run one after another
 # in the strips slot, top to bottom.
@@ -783,17 +793,19 @@ def strip_bay(t, theme, mobile=False):
     W = NARROW if mobile else WIDE
     x0 = 20 if mobile else 28
     v = load("vatsim")
-    hours = f'{int(v["pilot_hours"])}' if v and v.get("pilot_hours") else "400+"
-    live, status, status_desc = vatsim_status(v)
-    strips = [(b, n, r, d.replace("{vatsim_hours}", hours)) for b, n, r, d in STRIPS]
+    status, flight_details, recent = vatsim_status(v)
+    strips = STRIPS
     sh = ' filter="url(#sh)"' if t["s_shadow"] == "1" else ""
     y = 76 if mobile else 58
     rows, rails = [], []
     for i, (band, name, role, det) in enumerate(strips):
-        extra = status if name == "VATSIM" and status else ""
+        is_vatsim = name == "VATSIM"
+        extra = recent if is_vatsim and status == "OFFLINE" else ""
+        if is_vatsim and status != "OFFLINE":
+            det = flight_details or "CONNECTED TO VATSIM"
         if mobile:
             det_lines = wrap(det, 40)
-            h = 64 + 20 * len(det_lines) + (20 if extra else 0) + 6
+            h = 64 + 20 * len(det_lines) + (20 * len(wrap(extra, 40)) if extra else 0) + 6
         else:
             h = 64
         if theme == "light":  # metal holder rails of a daylight strip board
@@ -806,19 +818,23 @@ def strip_bay(t, theme, mobile=False):
              f'<rect x="{x0}" y="{y}" width="10" height="{h}" fill="{PAPER[band]}"{band_attr}/>',
              tx(x0 + 24, y + 30, name, "lg", t["s_ink"], weight=700),
              tx(x0 + 24, y + 51, role, "sm", t["s_lbl"])]
-        live_col = t["s_live"] if live else t["s_lbl"]
+        if is_vatsim:
+            badge_x = 292 if mobile else 184
+            badge_col = t["s_lbl"] if status == "OFFLINE" else ("#8A4B00" if status in ("DEPARTING", "ON GROUND") else t["s_live"])
+            pulse = ' class="status-pulse"' if status != "OFFLINE" else ""
+            g.append(f'<circle cx="{badge_x}" cy="{y + 24}" r="4" fill="{badge_col}"{pulse}/>'
+                     + tx(badge_x + 10, y + 29, status, "sm", badge_col, weight=700))
         if mobile:
             g += [tx(x0 + 24, y + 78 + 20 * j, s, "sm", t["s_ink"]) for j, s in enumerate(det_lines)]
             if extra:
                 sy = y + 78 + 20 * len(det_lines)
-                g.append((marker("active", x0 + 29, sy - 5, t["s_live"], 4).replace("/>", ' class="pulse"/>') if live else "")
-                         + tx(x0 + (40 if live else 24), sy, extra, "sm", live_col))
+                for j, line in enumerate(wrap(extra, 40)):
+                    g.append(tx(x0 + 24, sy + 20 * j, line, "sm", t["s_lbl"]))
         else:
             g.append(f'<line x1="300" y1="{y}" x2="300" y2="{y+h}" stroke="{t["s_div"]}"/>')
             g.append(tx(316, y + (28 if extra else 38), det, "md", t["s_ink"]))
             if extra:
-                g.append((marker("active", 321, y + 46, t["s_live"], 4).replace("/>", ' class="pulse"/>') if live else "")
-                         + tx(332 if live else 316, y + 51, extra, "xs", live_col))
+                g.append(tx(316, y + 51, extra, "xs", t["s_lbl"]))
         g.append(extra_fx + "</g>")
         rows.append("".join(g)); y += h + 10
     H = y + 14
@@ -828,8 +844,8 @@ def strip_bay(t, theme, mobile=False):
     else:
         head = (tx(28, 38, "WHERE I FLY AND CONTROL", "sm", t["s_title"], ls="title")
                 + tx(872, 38, "paper strips: the classic of every tower", "md", t["s_note"], cls="s", anchor="end", italic=True))
-    desc = " ".join(f"{n}: {r}; {d.replace(' · ', ', ')}." for _, n, r, d in strips) + (f" {status_desc}" if status_desc else "")
-    style = strip_motion_css() + f" .pulse{{animation:pulse {DUR['blink']}s {EASE['tick']} 3}} @keyframes pulse{{50%{{opacity:.25}}}}"   # online: three ticks, then steady
+    desc = " ".join(f"{n}: {r}; {d.replace(' · ', ', ')}." for _, n, r, d in strips) + f" VATSIM status: {status}. {flight_details or recent}."
+    style = strip_motion_css() + " .status-pulse{animation:status-pulse 2s linear infinite} @keyframes status-pulse{50%{opacity:.25}}"
     return doc(W, H, "Flight progress strips: where I fly and control", desc,
                f'<defs>{SHADOW}</defs><rect width="{W}" height="{H}" rx="{RAD["panel"]}" fill="{t["s_bg"]}"/>{head}{"".join(rails)}{"".join(rows)}',
                style)

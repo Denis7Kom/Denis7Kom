@@ -1,36 +1,36 @@
 name: Flight data
-# Refreshes the live parts of the profile artwork: the LIRN METAR panel, the
-# logbook (activity, stars, languages), the ATIS quote of the day, the VATSIM strip (hours, online status, last session) and
-# the contribution skyline. (gh-skyline STL output is ~29 MB, so the 3D model
-# is not refreshed automatically: it would bloat the repository every week.) Each source fails independently and keeps its
-# previous data.
 on:
   schedule:
-    - cron: '23 */6 * * *'
+    - cron: '*/5 * * * *'  # VATSIM presence
+    - cron: '2,32 * * * *'  # METAR
+    - cron: '23 */6 * * *'  # GitHub statistics
   workflow_dispatch:
-  push:  # redraw right after a design change lands on main
+  push:
     branches: [main]
     paths:
       - '.github/scripts/profile_art.py'
       - '.github/scripts/fetch_flight_data.py'
+      - '.github/workflows/flight-data.yml'
   pull_request:
     paths:
       - '.github/scripts/profile_art.py'
       - '.github/scripts/fetch_flight_data.py'
+      - '.github/scripts/test_flight_data.py'
       - '.github/workflows/flight-data.yml'
 permissions:
   contents: read
 jobs:
   verify:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Render artwork and check contrast
+      - name: Test VATSIM handling
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+      - name: Render and validate artwork
         run: python3 .github/scripts/profile_art.py "$RUNNER_TEMP/art"
-      - name: Validate SVG
-        run: python3 -c "import glob,sys,xml.etree.ElementTree as E; [E.parse(f) for f in glob.glob(sys.argv[1]+'/*.svg')]" "$RUNNER_TEMP/art"
   update:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -41,13 +41,22 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch contributions, METAR and VATSIM
+      - name: Fetch scheduled sources
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/fetch_flight_data.py .github/assets/flight/data
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          case "$EVENT_NAME:$SCHEDULE" in
+            'schedule:*/5 * * * *') sources='vatsim' ;;
+            'schedule:2,32 * * * *') sources='metar' ;;
+            'schedule:23 */6 * * *') sources='stats contributions' ;;
+            *) sources='vatsim metar stats contributions' ;;
+          esac
+          python3 .github/scripts/fetch_flight_data.py .github/assets/flight/data $sources
       - name: Render artwork
         run: python3 .github/scripts/profile_art.py .github/assets/flight
-      - name: Commit changes
+      - name: Commit changes only when needed
         run: |
           git add .github/assets/flight
           git diff --cached --quiet && exit 0
