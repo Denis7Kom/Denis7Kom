@@ -1,22 +1,14 @@
 {
  "cid": 1942713,
- "online": {
-  "type": "pilot",
+ "online": null,
+ "last": {
   "callsign": "AFL003",
+  "type": "pilot",
+  "start": "2026-12-22T01:25:59Z",
+  "end": "2026-12-22T03:00:20Z",
   "dep": "UMMS",
   "arr": "UUDD",
-  "aircraft": "B77W",
-  "altitude": 11439,
-  "groundspeed": 372,
-  "logon_time": "2026-12-22T01:25:59.5898067Z",
-  "sample_time": "2026-12-22T02:39:02.3622822Z",
-  "phase": "ONLINE"
- },
- "last": {
-  "callsign": "UAL100",
-  "type": "pilot",
-  "start": "2026-12-21T04:33:03Z",
-  "end": "2026-12-21T04:52:20Z"
+  "aircraft": "B77W"
  },
  "source_error": false,
  "history_pending": false
