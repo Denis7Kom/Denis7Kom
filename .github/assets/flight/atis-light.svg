@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="168" viewBox="0 0 900 168" role="img" aria-labelledby="t d">
-<title id="t">Naples ATIS, information Mike: quote of the day</title>
-<desc id="d">“Program testing can be used to show the presence of bugs, but never to show their absence.” Edsger W. Dijkstra. A new quote and ATIS letter every day.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="138" viewBox="0 0 900 138" role="img" aria-labelledby="t d">
+<title id="t">Naples ATIS, information November: quote of the day</title>
+<desc id="d">“Chi va piano va sano e va lontano.” Neapolitan and Italian proverb. A new quote and ATIS letter every day.</desc>
 <style>.m{font-family:ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,'Liberation Mono',monospace} .s{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif}  .rm{display:none} @media (prefers-reduced-motion:reduce){*{animation:none!important} .ani{display:none} .rm{display:inline}}</style>
-<rect x=".5" y=".5" width="899" height="167" rx="16" fill="#FBF7F1" stroke="#D8CDBB"/><text x="28" y="38" class="m" font-size="14" fill="#0A6F69" letter-spacing="3">NAPLES ATIS · INFORMATION MIKE</text><text x="28" y="78" class="s" font-size="22" fill="#1B1416" font-style="italic">“Program testing can be used to show the presence of bugs, but</text><text x="28" y="108" class="s" font-size="22" fill="#1B1416" font-style="italic">never to show their absence.”</text><text x="28" y="142" class="m" font-size="14" fill="#A84A26">— Edsger W. Dijkstra</text>
+<rect x=".5" y=".5" width="899" height="137" rx="16" fill="#FBF7F1" stroke="#D8CDBB"/><text x="28" y="38" class="m" font-size="14" fill="#0A6F69" letter-spacing="3">NAPLES ATIS · INFORMATION NOVEMBER</text><text x="28" y="78" class="s" font-size="22" fill="#1B1416" font-style="italic">“Chi va piano va sano e va lontano.”</text><text x="28" y="112" class="m" font-size="14" fill="#A84A26">— Neapolitan and Italian proverb</text>
 </svg>
