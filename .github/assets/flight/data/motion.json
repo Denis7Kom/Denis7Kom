@@ -25,16 +25,16 @@
   }
  },
  "metar": {
-  "id": "2026-12-24T17:04Z",
+  "id": "2026-12-24T22:07Z",
   "prev": {
-   "station": "LIRN",
-   "raw": "METAR LIRN 240920Z 36007KT 310V030 CAVOK 12/04 Q1021 NOSIG",
-   "fetched": "2026-12-24T09:55Z"
-  },
-  "cur": {
    "station": "LIRN",
    "raw": "METAR LIRN 241650Z 32005KT CAVOK 11/04 Q1019 NOSIG",
    "fetched": "2026-12-24T17:04Z"
+  },
+  "cur": {
+   "station": "LIRN",
+   "raw": "METAR LIRN 242150Z VRB02KT CAVOK 10/05 Q1019 NOSIG",
+   "fetched": "2026-12-24T22:07Z"
   }
  },
  "contributions": {
