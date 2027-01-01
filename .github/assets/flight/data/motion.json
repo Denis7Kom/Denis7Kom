@@ -25,16 +25,16 @@
   }
  },
  "metar": {
-  "id": "2027-01-01T03:06Z",
+  "id": "2027-01-01T11:41Z",
   "prev": {
-   "station": "LIRN",
-   "raw": "METAR LIRN 312220Z 23013KT 8000 SCT015 SCT030 16/13 Q1012 NOSIG",
-   "fetched": "2026-12-31T22:29Z"
-  },
-  "cur": {
    "station": "LIRN",
    "raw": "METAR LIRN 010250Z 21005KT 180V240 8000 SCT060 13/09 Q1012 NOSIG",
    "fetched": "2027-01-01T03:06Z"
+  },
+  "cur": {
+   "station": "LIRN",
+   "raw": "METAR LIRN 011120Z 25011KT 230V300 9999 SCT030 14/08 Q1014 NOSIG",
+   "fetched": "2027-01-01T11:41Z"
   }
  },
  "contributions": {
